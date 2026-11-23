@@ -2,10 +2,6 @@
 
 A MoonBit project that converts UML strings to SVG, aiming to align with PlantUML's behavior, including its layout.
 
-See [compatibility notes](./COMPATIBILITY.md) for the documented upstream
-differences, deferred peripheral features, verification scope, and explicitly
-deferred formula embedding.
-
 | Sequence | Class |
 |---|---|
 | ![Sequence diagram](./uml/__snapshot__/sequence.svg) | ![Class diagram](./uml/__snapshot__/class.svg) |
@@ -22,62 +18,62 @@ and API walkthrough.
 
 ## Supported diagrams
 
-Two families are supported: the standard UML diagrams (OMG UML 2.5) and the
-diagrams that only exist in PlantUML or in this project. Diagram types that
-render a picture match PlantUML's `DiagramType`; `toml` and `mbti` are
-extensions not present in PlantUML.
+These statuses describe SVG rendering support, not full PlantUML syntax,
+style, or layout compatibility.
 
 ### Standard UML diagrams
 
-PlantUML has dedicated syntax for 11 of the 14 standard UML diagram types.
-
 | Diagram | Kind | Status |
 |---|---|---|
-| Class | structure | done |
-| Object | structure | done |
-| Component | structure | done |
-| Deployment | structure | done |
-| Package | structure | done (class grammar) |
-| Use Case | behavior | done |
-| Activity | behavior | done |
-| State Machine | behavior | done |
-| Sequence | interaction | done |
+| Class | structure | supported |
+| Object | structure | supported |
+| Component | structure | supported |
+| Deployment | structure | supported |
+| Package | structure | supported via class grammar |
+| Composite Structure | structure | no dedicated implementation |
+| Profile | structure | no dedicated implementation |
+| Use Case | behavior | supported |
+| Activity | behavior | supported |
+| State Machine | behavior | supported |
+| Sequence | interaction | supported |
 | Timing | interaction | main SVG pipeline implemented |
+| Communication | interaction | no dedicated implementation |
+| Interaction Overview | interaction | no dedicated implementation |
 
 ### Project extensions
 
-| Diagram | Status |
-|---|---|
-| TOML | done |
-| MBTI | done |
+TOML and MBTI are supported by this project and are not PlantUML diagram types.
 
 ### PlantUML extensions
 
 | Diagram | Status |
 |---|---|
-| Mindmap | done |
+| Mindmap | supported |
 | WBS | main SVG pipeline implemented |
-| JSON | done |
-| YAML | done |
-| DOT | done |
-| BPMN | planned |
-| Gantt | planned |
-| Nwdiag family (nwdiag, seqdiag, actdiag, blockdiag, rackdiag) | planned |
-| Salt / Wire | planned |
-| Packet | planned |
-| Chart | planned |
-| Chen / IE entity-relationship | planned |
-| Chronology | planned |
-| Composite (legacy) | planned |
-| EBNF | planned |
-| Regex | planned |
-| Git | planned |
-| Files | planned |
-| Board | planned |
-| HCL | planned |
-| Flow | planned |
-| Ditaa | planned |
-| JCCKit | planned |
+| JSON | supported |
+| YAML | supported |
+| DOT | supported |
+| IE entity-relationship | `entity` declarations and crow's-foot relations supported via class grammar |
+| BPMN (`@startbpm`) | not implemented |
+| Gantt | not implemented |
+| Nwdiag (`@startnwdiag`) | not implemented |
+| Salt / Wire | not implemented |
+| Packet | not implemented |
+| Chart | not implemented |
+| Chen entity-relationship (`@startchen`) | not implemented |
+| EBNF | not implemented |
+| Regex | not implemented |
+| Git | not implemented |
+| Files | not implemented |
+| Board | not implemented |
+| HCL | not implemented |
+| Flow | not implemented |
+| Ditaa | not implemented |
+
+PlantUML's Nwdiag renderer is not the broader blockdiag suite (`seqdiag`,
+`actdiag`, `blockdiag`, and `rackdiag`). Chronology and JCCKit are not listed
+as compatibility gaps because their factories are disabled in the reference
+PlantUML checkout.
 
 WBS sources use `@startwbs` / `@endwbs` and render through
 `moonbit-community/uml/api.render_svg`. The main SVG pipeline includes the root fork,
