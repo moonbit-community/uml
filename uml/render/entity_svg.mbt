@@ -1,24 +1,30 @@
 ///|
-fn @entity.EntityDiagram::render_svg_with_mode(
-  self : @entity.EntityDiagram,
+/// Host-managed member controls and state for an embedded entity-family SVG.
+pub(all) struct MemberInteraction {
+  states : Map[String, @entity.ClassMemberState]
+  mbti_defaults : @entity.MbtiRenderOptions
+}
+
+///|
+/// Render a parsed entity graph using the family's layout and paint order.
+/// Member controls are emitted only when a host supplies `member_interaction`.
+pub fn render_entity_svg(
   text_context : @style.RenderContext,
-  class_member_collapsible : Bool,
-  mbti_render_options : @entity.MbtiRenderOptions,
-  member_states : Map[String, @entity.ClassMemberState],
+  diagram : @entity.EntityDiagram,
+  color_scheme~ : @style.ColorScheme = @style.ColorScheme::default(),
+  member_interaction? : MemberInteraction,
 ) -> String raise @dot_layout.DotLayoutError {
+  let self = {
+    ..diagram,
+    style: diagram.style.with_color_scheme(color_scheme),
+  }
   let family_capability = self.family.capability()
   let usecase = family_capability.usecase_relation_style
   let line_color = self.style.diagram_line_color()
   let text_color = self.style.diagram_text_color()
   let text_metrics = {
     ..ClassTextMetrics::new(text_context, self.style),
-    member_interaction: class_member_collapsible,
-    member_defaults: if self.family is Mbti {
-      mbti_render_options.member_state()
-    } else {
-      { fields_expanded: false, methods_expanded: false, }
-    },
-    member_states,
+    member_interaction,
   }
   let layout : ClassLayout = if self.family is Mbti {
     { graphviz: None, mindmap: Some(self.mindmap_class_layout(text_metrics)), }
@@ -146,83 +152,18 @@ fn @entity.EntityDiagram::render_svg_with_mode(
 }
 
 ///|
-/// Render the parsed entity graph to a standalone SVG.
-///
-/// The in-process Graphviz engine supplies all entity and relation geometry.
-/// Unsupported layouts are reported to the caller without replacing the layout.
-/// Diagram-family capabilities select parser and paint-order policy, while the
-/// entity kind selects its PlantUML image, geometry and SVG style role.
-///
-/// With `class_member_collapsible`, node controls expose `data-member-node`,
-/// `data-member-section`, and `aria-expanded` for the host. On activation,
-/// update `member_states` (keyed by qualified node code) and render again.
-/// Every call lays out nodes, edges, notes, and canvas for the current state.
-/// MBTI defaults come from its render options; class members default closed.
-fn @entity.EntityDiagram::render_svg(
-  self : @entity.EntityDiagram,
-  text_context : @style.RenderContext,
-  color_scheme~ : @style.ColorScheme = @style.ColorScheme::default(),
-  class_member_collapsible~ : Bool = false,
-  member_states~ : Map[String, @entity.ClassMemberState] = {},
-) -> String raise @dot_layout.DotLayoutError {
-  let self = { ..self, style: self.style.with_color_scheme(color_scheme), }
-  self.render_svg_with_mode(
-    text_context,
-    class_member_collapsible,
-    @entity.MbtiRenderOptions::default(),
-    member_states,
-  )
-}
-
-///|
-/// Render the mbti family with the mindmap tree layout.
-fn @entity.EntityDiagram::render_mbti_svg(
-  self : @entity.EntityDiagram,
-  text_context : @style.RenderContext,
-  color_scheme~ : @style.ColorScheme = @style.ColorScheme::default(),
-  class_member_collapsible~ : Bool = false,
-  member_states~ : Map[String, @entity.ClassMemberState] = {},
-  render_options~ : @entity.MbtiRenderOptions = @entity.MbtiRenderOptions::default(),
-) -> String raise @dot_layout.DotLayoutError {
-  let self = { ..self, style: self.style.with_color_scheme(color_scheme), }
-  self.render_svg_with_mode(
-    text_context, class_member_collapsible, render_options, member_states,
-  )
-}
-
-///|
-/// Render a parsed entity-family diagram to SVG.
-pub fn render_entity_svg(
-  text_context : @style.RenderContext,
-  diagram : @entity.EntityDiagram,
-  color_scheme~ : @style.ColorScheme = @style.ColorScheme::default(),
-  class_member_collapsible~ : Bool = false,
-  member_states~ : Map[String, @entity.ClassMemberState] = {},
-) -> String raise @dot_layout.DotLayoutError {
-  diagram.render_svg(
-    text_context,
-    color_scheme~,
-    class_member_collapsible~,
-    member_states~,
-  )
-}
-
-///|
-/// Render a parsed mbti diagram to SVG.
+/// Render a parsed MBTI diagram with the mindmap tree layout.
 pub fn render_mbti_svg(
   text_context : @style.RenderContext,
   diagram : @entity.MbtiDiagram,
   color_scheme~ : @style.ColorScheme = @style.ColorScheme::default(),
-  class_member_collapsible~ : Bool = false,
-  member_states~ : Map[String, @entity.ClassMemberState] = {},
-  render_options~ : @entity.MbtiRenderOptions = @entity.MbtiRenderOptions::default(),
+  member_interaction? : MemberInteraction,
 ) -> String raise @dot_layout.DotLayoutError {
-  diagram.graph.render_mbti_svg(
+  render_entity_svg(
     text_context,
+    diagram.graph,
     color_scheme~,
-    class_member_collapsible~,
-    member_states~,
-    render_options~,
+    member_interaction?,
   )
 }
 

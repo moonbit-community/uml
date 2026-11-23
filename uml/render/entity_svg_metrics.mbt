@@ -165,6 +165,7 @@ priv struct ClassBodyLayout {
   methods_height : Int32
   fields_collapsed : Bool
   methods_collapsed : Bool
+  interactive : Bool
 }
 
 ///|
@@ -1079,14 +1080,25 @@ fn @entity.Entity::body_layout(
   let fields = visible.filter(entry => !entry.is_method)
   let methods = visible.filter(entry => entry.is_method)
   let skeleton = family is Mbti
-  let state = text_metrics.member_states
-    .get(self.qualified_code)
-    .unwrap_or(text_metrics.member_defaults)
-  let interactive = text_metrics.member_interaction &&
-    family.capability().class_members_collapsible
-  let fields_collapsed = interactive && !state.fields_expanded
-  let methods_collapsed = interactive &&
+  let state = if family.capability().class_members_collapsible {
+    text_metrics.member_interaction.map(interaction => {
+      interaction.states
+      .get(self.qualified_code)
+      .unwrap_or(
+        if skeleton {
+          interaction.mbti_defaults.member_state()
+        } else {
+          { fields_expanded: false, methods_expanded: false, }
+        },
+      )
+    })
+  } else {
+    None
+  }
+  let fields_collapsed = state.map_or(false, state => !state.fields_expanded)
+  let methods_collapsed = state.map_or(false, state => {
     !(if skeleton { state.methods_expanded } else { state.fields_expanded })
+  })
   let section_height = (entries : Array[@entity.Member], collapsed : Bool) => {
     if skeleton && entries.is_empty() {
       0
@@ -1117,6 +1129,7 @@ fn @entity.Entity::body_layout(
     methods,
     fields_collapsed,
     methods_collapsed,
+    interactive: state is Some(_),
     fields_height: if compartments is Some(_) {
       custom_height
     } else {
@@ -1166,9 +1179,7 @@ priv struct ClassTextMetrics {
   component_style : String
   generic_old : Bool
   minimum_class_width : Int32
-  member_interaction : Bool
-  member_defaults : @entity.ClassMemberState
-  member_states : Map[String, @entity.ClassMemberState]
+  member_interaction : MemberInteraction?
 }
 
 ///|
@@ -1456,9 +1467,7 @@ fn ClassTextMetrics::new(
     .property("ComponentStyle")
     .unwrap_or("uml2")
     .to_lower(),
-    member_interaction: false,
-    member_defaults: { fields_expanded: true, methods_expanded: true, },
-    member_states: {},
+    member_interaction: None,
   }
 }
 

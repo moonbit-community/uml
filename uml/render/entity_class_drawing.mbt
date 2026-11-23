@@ -263,8 +263,7 @@ fn ClassDrawing::append_class_members(
   line_style : @graphics.DrawingStyle,
   entity_colors : @style.EntityColors,
 ) -> Unit {
-  let interactive = self.text_metrics.member_interaction &&
-    self.diagram.family.capability().class_members_collapsible
+  let interactive = body.interactive
   let independent = self.diagram.family is Mbti
   if body.compartments is Some(sections) {
     draw_class_compartments(

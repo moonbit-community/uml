@@ -77,18 +77,16 @@ let graphviz_context : @graphviz_text.Context = @graphviz_text.Context::new(
 )
 
 ///|
-/// Render a source to a standalone SVG with the theme-aware color scheme,
-/// stringifying any parse or render error for display in the preview pane.
+/// Render an SVG for the browser preview with page-managed theme and controls.
 fn render_source_svg(
   source : String,
   member_states : Map[String, @entity.ClassMemberState],
 ) -> String {
-  @api.render_svg(
+  @api.render_embedded_svg(
     source,
     measurer=text_measurer,
     graphviz_context~,
     color_scheme=theme_color_scheme(),
-    class_member_collapsible=true,
     member_states~,
   ) catch {
     e => "\{e}"

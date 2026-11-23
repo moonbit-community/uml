@@ -22,7 +22,5 @@ fn ClassTextMetrics::for_entity(
   {
     ..ClassTextMetrics::new(self.text_context, style, role~),
     member_interaction: self.member_interaction,
-    member_defaults: self.member_defaults,
-    member_states: self.member_states,
   }
 }

@@ -41,11 +41,11 @@ Canvas contexts retain their measurer and cache across renders.
 
 Its entry points are:
 
-- `@api.render_svg(source, measurer=text_measurer, graphviz_context~)` — parse a PlantUML source and render it to SVG in
-  one call.
+- `@api.render_svg(source, measurer=text_measurer, graphviz_context~)` — parse and render a standalone SVG.
+- `@api.render_embedded_svg(source, measurer=text_measurer, graphviz_context~, member_states~)` — render an inline SVG for a host that handles member toggles.
 - `@api.parse(source)` — parse only; returns a `Document` whose `kind()` names
-  the diagram family the source selected.
-- `Document::render_svg(measurer=text_measurer, graphviz_context~)` — render an already parsed document.
+  the diagram family the source selected. Its `render_svg` and `render_embedded_svg`
+  methods reuse the parsed document.
 
 ```mbt nocheck
 ///|
@@ -422,13 +422,22 @@ test "documents expose their detected diagram kind" {
 }
 ```
 
-## Collapsible class members
+## Standalone and embedded SVG
 
-With `class_member_collapsible=true`, SVG member controls expose
-`data-member-node`, `data-member-section`, and `aria-expanded`. The host
-handles click or keyboard activation, updates `member_states` by qualified
-node code, and calls the renderer again. Each call recomputes the full layout.
-A standalone SVG shows its current state; interaction requires a host.
+Use `render_svg` for files and `<img>`: it shows the visible members without
+host-managed controls. Use `render_embedded_svg` for inline previews with
+collapsible class or MBTI members. Both return SVG markup; neither embeds HTML
+or event handlers.
+
+Member controls expose `data-member-node`, `data-member-section`, and
+`aria-expanded`. The host handles click or keyboard activation, updates
+`member_states` by qualified node code, and calls the renderer again. Each
+call recomputes the layout. An empty state map uses the diagram's defaults.
+
+If you previously passed `class_member_collapsible=true` to `render_svg`,
+switch to `render_embedded_svg` and pass your state map (or `member_states={}`).
+For a bare MBTI interface, use `render_mbti_svg` for standalone export and
+`render_mbti_embedded_svg` for inline previews.
 
 ```mbt nocheck
 ///|
@@ -440,11 +449,11 @@ let source =
   #|@enduml
 
 ///|
-let svg = @api.render_svg(
+let svg = @api.render_embedded_svg(
   source,
-  class_member_collapsible=true,
   measurer=text_measurer,
   graphviz_context~,
+  member_states={},
 )
 ```
 

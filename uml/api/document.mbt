@@ -43,24 +43,14 @@ pub(all) enum DiagramKind {
 }
 
 ///|
-/// Render a parsed document to SVG by dispatching to its diagram-specific renderer.
+/// Render a parsed document to standalone SVG without host-managed controls.
 pub fn Document::render_svg(
   self : Document,
   measurer~ : @metrics.Measurer,
   graphviz_context~ : @graphviz_text.Context,
   color_scheme~ : @style.ColorScheme = @style.ColorScheme::default(),
-  class_member_collapsible~ : Bool = false,
-  member_states~ : Map[String, @entity.ClassMemberState] = {},
-  mbti_render_options~ : @entity.MbtiRenderOptions = @entity.MbtiRenderOptions::default(),
 ) -> String raise {
-  self.diagram.render_svg(
-    measurer~,
-    graphviz_context~,
-    color_scheme~,
-    class_member_collapsible~,
-    member_states~,
-    mbti_render_options~,
-  )
+  self.diagram.render_svg(measurer~, graphviz_context~, color_scheme~)
 }
 
 ///|
@@ -75,48 +65,80 @@ pub fn Document::render_svg(
 /// required (the ink colors that become unreadable in a dark theme), and every
 /// other role may be a CSS variable or a literal color. Diagram renderers own
 /// skinparam precedence and the mapping from their role group to SVG elements.
-///
-/// With `class_member_collapsible`, node controls expose `data-member-node`,
-/// `data-member-section`, and `aria-expanded` for the host. On activation,
-/// update `member_states` (keyed by qualified node code) and render again.
-/// Every call lays out nodes, edges, notes, and canvas for the current state.
-/// MBTI defaults come from its render options; class members default closed.
 pub fn render_svg(
   source : String,
   measurer~ : @metrics.Measurer,
   graphviz_context~ : @graphviz_text.Context,
   color_scheme~ : @style.ColorScheme = @style.ColorScheme::default(),
-  class_member_collapsible~ : Bool = false,
-  member_states~ : Map[String, @entity.ClassMemberState] = {},
+) -> String raise {
+  parse(source).render_svg(measurer~, graphviz_context~, color_scheme~)
+}
+
+///|
+/// Render a source as an inline SVG for a host that handles member toggles.
+/// See `Document::render_embedded_svg` for the host contract.
+pub fn render_embedded_svg(
+  source : String,
+  measurer~ : @metrics.Measurer,
+  graphviz_context~ : @graphviz_text.Context,
+  member_states~ : Map[String, @entity.ClassMemberState],
+  color_scheme~ : @style.ColorScheme = @style.ColorScheme::default(),
   mbti_render_options~ : @entity.MbtiRenderOptions = @entity.MbtiRenderOptions::default(),
 ) -> String raise {
-  parse(source).render_svg(
+  parse(source).render_embedded_svg(
     measurer~,
     graphviz_context~,
-    color_scheme~,
-    class_member_collapsible~,
     member_states~,
+    color_scheme~,
     mbti_render_options~,
   )
 }
 
 ///|
-/// Render a parsed diagram family to SVG.
-///
-/// This is the single boundary between document parsing and diagram-specific
-/// rendering. Each family still owns its parser, layout, and SVG painter; the
-/// API binds the host's two services in one context, then dispatches. Family
-/// renderers and layouts reuse that context without selecting a backend.
+/// Render a parsed document for an interactive host. Class and MBTI controls
+/// expose `data-member-node`, `data-member-section`, and `aria-expanded`.
+/// The host handles activation and rerenders with `member_states` keyed by
+/// qualified node code. Class members default closed; MBTI uses its options.
+/// The markup remains SVG; no HTML or event handlers are embedded.
+pub fn Document::render_embedded_svg(
+  self : Document,
+  measurer~ : @metrics.Measurer,
+  graphviz_context~ : @graphviz_text.Context,
+  member_states~ : Map[String, @entity.ClassMemberState],
+  color_scheme~ : @style.ColorScheme = @style.ColorScheme::default(),
+  mbti_render_options~ : @entity.MbtiRenderOptions = @entity.MbtiRenderOptions::default(),
+) -> String raise {
+  self.diagram.render_svg_with(
+    @style.RenderContext::new(measurer, graphviz_context~),
+    color_scheme,
+    member_interaction={
+      states: member_states,
+      mbti_defaults: mbti_render_options,
+    },
+  )
+}
+
+///|
+/// Render a parsed diagram family to standalone SVG.
 pub fn Diagram::render_svg(
   self : Diagram,
   measurer~ : @metrics.Measurer,
   graphviz_context~ : @graphviz_text.Context,
   color_scheme~ : @style.ColorScheme = @style.ColorScheme::default(),
-  class_member_collapsible~ : Bool = false,
-  member_states~ : Map[String, @entity.ClassMemberState] = {},
-  mbti_render_options~ : @entity.MbtiRenderOptions = @entity.MbtiRenderOptions::default(),
 ) -> String raise {
-  let text_context = @style.RenderContext::new(measurer, graphviz_context~)
+  self.render_svg_with(
+    @style.RenderContext::new(measurer, graphviz_context~),
+    color_scheme,
+  )
+}
+
+///|
+fn Diagram::render_svg_with(
+  self : Diagram,
+  text_context : @style.RenderContext,
+  color_scheme : @style.ColorScheme,
+  member_interaction? : @render.MemberInteraction,
+) -> String raise {
   match self {
     Sequence(diagram) =>
       @render.render_sequence_svg(text_context, diagram, color_scheme~)
@@ -129,8 +151,7 @@ pub fn Diagram::render_svg(
         text_context,
         diagram,
         color_scheme~,
-        class_member_collapsible~,
-        member_states~,
+        member_interaction?,
       )
     State(diagram) =>
       @render.render_state_svg(text_context, diagram, color_scheme~)
@@ -144,13 +165,15 @@ pub fn Diagram::render_svg(
         text_context,
         diagram,
         color_scheme~,
-        class_member_collapsible~,
-        member_states~,
-        render_options=mbti_render_options,
+        member_interaction?,
       )
     Json(diagram) | Yaml(diagram) | Toml(diagram) =>
       @render.render_structured_svg(text_context, diagram, color_scheme~)
-    Dot(diagram) => diagram.render_svg(graphviz_context~, color_scheme~)
+    Dot(diagram) =>
+      diagram.render_svg(
+        graphviz_context=text_context.graphviz_context,
+        color_scheme~,
+      )
   }
 }
 
