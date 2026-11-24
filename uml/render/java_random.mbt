@@ -20,8 +20,7 @@ fn JavaRandom::next(self : JavaRandom, bits : Int32) -> Int32 {
 fn JavaRandom::next_double(self : JavaRandom) -> Double {
   let high = self.next(26)
   let low = self.next(27)
-  ((Int64::from_int(high) << 27) + Int64::from_int(low)).to_double() /
-  9007199254740992.0
+  ((high.to_int64() << 27) + low.to_int64()).to_double() / 9007199254740992.0
 }
 
 ///|

@@ -59,7 +59,7 @@ fn state_automatic_contrast(background : String) -> String {
     "#000000",
   )
   let channel = (start : Int32) => {
-    @string.parse_int(color[start:start + 2], base=16) catch {
+    @string.parse_int(color[start:start + 2], radix=16) catch {
       _ => 0
     }
   }
