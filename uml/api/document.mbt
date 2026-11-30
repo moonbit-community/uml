@@ -19,6 +19,7 @@ pub enum Diagram {
   Regex(@railroad.RegexDiagram)
   Git(@gitdiagram.GitDiagram)
   Ditaa(@ditaa.DitaaDiagram)
+  Nwdiag(@nwdiag.NwdiagDiagram)
 }
 
 ///|
@@ -50,6 +51,7 @@ pub(all) enum DiagramKind {
   Regex
   Git
   Ditaa
+  Nwdiag
 }
 
 ///|
@@ -189,6 +191,7 @@ fn Diagram::render_svg_with(
     Regex(diagram) => diagram.render_svg(text_context, color_scheme~)
     Git(diagram) => diagram.render_svg(text_context, color_scheme~)
     Ditaa(diagram) => diagram.render_svg(color_scheme~)
+    Nwdiag(diagram) => diagram.render_svg(text_context, color_scheme~)
   }
 }
 
@@ -220,6 +223,7 @@ pub fn Document::kind(self : Document) -> DiagramKind {
     Regex(_) => Regex
     Git(_) => Git
     Ditaa(_) => Ditaa
+    Nwdiag(_) => Nwdiag
   }
 }
 

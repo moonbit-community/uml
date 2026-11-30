@@ -59,3 +59,32 @@ test "Ditaa uses native vector shapes in the embedded API" {
   @test.assert_eq(svg.contains("<rect") || svg.contains("<path"), true)
   @test.assert_eq(svg.contains("<image"), false)
 }
+
+///|
+test "Nwdiag dispatch preserves the marked block for both renderers" {
+  let source = "preamble\r\n  @STARTNWDIAG\r\nnetwork lan {\r\nrouter\r\n}\r\n@ENDNWDIAG\r\nignored_host"
+  let document = @api.parse(source)
+  @test.assert_eq(document.kind() is @api.Nwdiag, true)
+  let standalone = render_text_tool(document)
+  let embedded = @api.render_embedded_svg(
+    source,
+    measurer=text_measurer,
+    graphviz_context~,
+    member_states=Map([]),
+  )
+  @test.assert_eq(standalone, embedded)
+  @test.assert_eq(standalone.contains("router"), true)
+  @test.assert_eq(standalone.contains("ignored_host"), false)
+}
+
+///|
+test "Nwdiag reports syntax errors on the original source line" {
+  let prefix = "preamble\n@startnwdiag\nnetwork lan {\n"
+  try @api.parse(prefix + "router [address=\"unclosed]\n}\n@endnwdiag") catch {
+    @tokenizer.SyntaxError(line, _) =>
+      @test.assert_eq(line, prefix.split("\n").count())
+    error => raise error
+  } noraise {
+    _ => fail("an unclosed address quote must be rejected")
+  }
+}

@@ -1,0 +1,12 @@
+import {
+  "moonbit-community/uml/identifier",
+  "moonbit-community/uml/metrics",
+  "moonbit-community/uml/style",
+  "moonbit-community/uml/svg",
+  "moonbit-community/uml/tokenizer",
+}
+
+import {
+  "moonbit-community/graphviz/text/heuristic" @graphviz_heuristic,
+  "moonbit-community/uml/metrics/heuristic" @uml_heuristic,
+} for "wbtest"
