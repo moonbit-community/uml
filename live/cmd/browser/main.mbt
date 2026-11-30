@@ -154,7 +154,7 @@ fn apply_source(state : AppState, path : String, source : String) -> AppState {
 
 ///|
 fn workspace_default_sizes() -> Array[Int32] {
-  [26, 30, 44]
+  [18, 32, 50]
 }
 
 ///|
@@ -192,18 +192,23 @@ fn file_panel(state : AppState, emit : @rabbita.Emit[Msg]) -> Html {
   let file_item = (cat : String, file : String) => {
     let path = "\{cat}/\{file}"
     li(
-      class=if state.active_file == path {
-        "file-item active"
-      } else {
-        "file-item"
-      },
-      on_click=emit(FileSelected(path)),
-      file,
+      button(
+        class="file-item",
+        attrs=@html.Attrs::build().aria_current(
+          if state.active_file == path {
+            "true"
+          } else {
+            "false"
+          },
+        ),
+        on_click=emit(FileSelected(path)),
+        file,
+      ),
     )
   }
   div(class="file-panel") <| [
     div(class="panel-header") <| [
-      h1(class="panel-title", "Files"),
+      h1(class="panel-title", "Examples"),
       theme_toggle(state, emit),
     ],
     if state.load_error is Some(_) {
@@ -228,7 +233,7 @@ fn file_panel(state : AppState, emit : @rabbita.Emit[Msg]) -> Html {
 ///|
 fn editor_panel(state : AppState, emit : @rabbita.Emit[Msg]) -> Html {
   div(class="editor-panel") <| [
-    h1(class="panel-title", "Editor"),
+    h1(class="panel-title", "Source"),
     textarea(
       "",
       class="editor",
