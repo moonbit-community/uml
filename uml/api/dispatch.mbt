@@ -399,6 +399,51 @@ fn has_start_marker(input : String, marker : String) -> Bool {
 }
 
 ///|
+fn parse_text_tool(source : String) -> Diagram? raise @tokenizer.ParseError {
+  let lines = source.split("\n").to_array()
+  for index, raw in lines {
+    let header = raw.trim()
+    guard header.to_lower().has_prefix("@start") else { continue }
+    let cursor = @tokenizer.Cursor::new(header.to_owned())
+    let marker = cursor.take_while(c => !c.is_whitespace()).to_lower()
+    let suffix = match marker {
+      "@startfiles" => "files"
+      "@startebnf" => "ebnf"
+      "@startregex" => "regex"
+      "@startgit" => "git"
+      "@startditaa" => "ditaa"
+      _ => return None
+    }
+    let options = cursor.take_rest_trimmed()
+    let end_marker = "@end" + suffix
+    let body : Array[String] = []
+    for line in lines[index + 1:] {
+      let trimmed = line.trim()
+      if trimmed.equal_ignore_ascii_case(end_marker) ||
+        trimmed.equal_ignore_ascii_case("@enduml") {
+        break
+      }
+      // Git and Ditaa use the body's original grid columns.
+      body.push(line.trim_end(chars="\r").to_owned())
+    }
+    let diagram : Diagram = try {
+      match suffix {
+        "files" => Files(@files.parse(body))
+        "ebnf" => Ebnf(@railroad.parse_ebnf(body))
+        "regex" => Regex(@railroad.parse_regex(body))
+        "git" => Git(@gitdiagram.parse(body))
+        _ => Ditaa(@ditaa.parse(body, options))
+      }
+    } catch {
+      @tokenizer.SyntaxError(line, message) =>
+        raise @tokenizer.SyntaxError(index + 1 + line, message)
+    }
+    return Some(diagram)
+  }
+  None
+}
+
+///|
 /// Timing declarations select the dedicated player grammar before message arrows.
 pub fn is_timing_source(input : String) -> Bool {
   let lines = meaningful_source_lines(input)

@@ -1,0 +1,15 @@
+import {
+  "moonbit-community/graphviz/cgraph",
+  "moonbit-community/graphviz/layout/dot" @dot_layout,
+  "moonbit-community/uml/graphviz",
+  "moonbit-community/uml/graphics",
+  "moonbit-community/uml/metrics",
+  "moonbit-community/uml/style",
+  "moonbit-community/uml/svg",
+  "moonbit-community/uml/tokenizer",
+}
+
+import {
+  "moonbit-community/graphviz/text/heuristic" @graphviz_heuristic,
+  "moonbit-community/uml/metrics/heuristic",
+} for "wbtest"

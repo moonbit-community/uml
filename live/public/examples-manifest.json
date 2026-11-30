@@ -94,6 +94,21 @@
     "03-shapes-and-styles.uml",
     "04-pipeline.uml"
   ],
+  "files": [
+    "project-tree.uml"
+  ],
+  "ebnf": [
+    "01-grammar.uml"
+  ],
+  "regex": [
+    "01-token.uml"
+  ],
+  "git": [
+    "merge.uml"
+  ],
+  "ditaa": [
+    "01-asset-pipeline.uml"
+  ],
   "component": [
     "01-basic.uml",
     "02-interfaces.uml",

@@ -1,0 +1,61 @@
+///|
+fn render_text_tool(document : @api.Document) -> String raise {
+  document.render_svg(measurer=text_measurer, graphviz_context~)
+}
+
+///|
+test "Files routing preserves the marked block" {
+  let document = @api.parse(
+    "outside\n  @STARTFILES project\n/src/main.mbt\n@ENDFILES\n/ignored.txt",
+  )
+  @test.assert_eq(document.kind() is @api.Files, true)
+  let svg = render_text_tool(document)
+  @test.assert_eq(svg.contains("main.mbt"), true)
+  @test.assert_eq(svg.contains("ignored.txt"), false)
+}
+
+///|
+test "EBNF and Regex route to different grammars" {
+  let grammar = @api.parse("@startebnf\nrule = 'a', ['b'];\n@endebnf")
+  let pattern = @api.parse("@startregex\n[a-z]+(?=:)$\n@endregex")
+  @test.assert_eq(grammar.kind() is @api.Ebnf, true)
+  @test.assert_eq(pattern.kind() is @api.Regex, true)
+  @test.assert_eq(render_text_tool(grammar).contains("rule"), true)
+  @test.assert_eq(render_text_tool(pattern).contains("<path"), true)
+}
+
+///|
+test "railroad syntax errors refer to the original source line" {
+  let prefix = "preamble\n@startregex\n\n"
+  try @api.parse(prefix + "[a-z\n@endregex") catch {
+    @tokenizer.SyntaxError(line, _) =>
+      @test.assert_eq(line, prefix.split("\n").count())
+    error => raise error
+  } noraise {
+    _ => fail("an unclosed character class must be rejected during parsing")
+  }
+}
+
+///|
+test "Git routing renders a text-supplied branch" {
+  let document = @api.parse(
+    "@startgit\n* bcdef00 (HEAD -> topic) Work\n* abcdef0 Start\n@endgit",
+  )
+  @test.assert_eq(document.kind() is @api.Git, true)
+  @test.assert_eq(render_text_tool(document).contains("topic"), true)
+}
+
+///|
+test "Ditaa uses native vector shapes in the embedded API" {
+  let source = "@startditaa -S\r\n  +------+\r\n  | Work |\r\n  +------+\r\n@endditaa"
+  @test.assert_eq(@api.parse(source).kind() is @api.Ditaa, true)
+  let svg = @api.render_embedded_svg(
+    source,
+    measurer=text_measurer,
+    graphviz_context~,
+    member_states=Map([]),
+  )
+  @test.assert_eq(svg.contains("<svg") && svg.contains("Work"), true)
+  @test.assert_eq(svg.contains("<rect") || svg.contains("<path"), true)
+  @test.assert_eq(svg.contains("<image"), false)
+}

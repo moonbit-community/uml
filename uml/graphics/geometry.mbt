@@ -29,7 +29,7 @@ pub(all) enum PathSegment {
     rotation~ : Double,
     large_arc~ : Bool,
     sweep~ : Bool,
-    end~ : Point
+    end~ : Point,
   )
   Close
 }
@@ -105,7 +105,7 @@ pub(all) enum Shape {
     width~ : Double,
     height~ : Double,
     rx~ : Double?,
-    ry~ : Double?
+    ry~ : Double?,
   )
   Ellipse(center~ : Point, rx~ : Double, ry~ : Double)
   Circle(center~ : Point, radius~ : Double)
@@ -120,7 +120,7 @@ pub(all) enum Shape {
     width~ : Double,
     height~ : Double,
     label~ : String,
-    expanded~ : Bool
+    expanded~ : Bool,
   )
   TextBlock(MultilineText)
   StyledTextBlock(MultilineText, TextStyle)

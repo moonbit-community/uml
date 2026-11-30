@@ -14,6 +14,11 @@ pub enum Diagram {
   Yaml(@structured.StructuredDiagram)
   Toml(@structured.StructuredDiagram)
   Dot(DotDiagram)
+  Files(@files.FilesDiagram)
+  Ebnf(@railroad.EbnfDiagram)
+  Regex(@railroad.RegexDiagram)
+  Git(@gitdiagram.GitDiagram)
+  Ditaa(@ditaa.DitaaDiagram)
 }
 
 ///|
@@ -40,6 +45,11 @@ pub(all) enum DiagramKind {
   Yaml
   Toml
   Dot
+  Files
+  Ebnf
+  Regex
+  Git
+  Ditaa
 }
 
 ///|
@@ -174,6 +184,11 @@ fn Diagram::render_svg_with(
         graphviz_context=text_context.graphviz_context,
         color_scheme~,
       )
+    Files(diagram) => diagram.render_svg(text_context, color_scheme~)
+    Ebnf(diagram) => diagram.render_svg(text_context, color_scheme~)
+    Regex(diagram) => diagram.render_svg(text_context, color_scheme~)
+    Git(diagram) => diagram.render_svg(text_context, color_scheme~)
+    Ditaa(diagram) => diagram.render_svg(color_scheme~)
   }
 }
 
@@ -200,6 +215,11 @@ pub fn Document::kind(self : Document) -> DiagramKind {
     Yaml(_) => Yaml
     Toml(_) => Toml
     Dot(_) => Dot
+    Files(_) => Files
+    Ebnf(_) => Ebnf
+    Regex(_) => Regex
+    Git(_) => Git
+    Ditaa(_) => Ditaa
   }
 }
 
@@ -210,6 +230,9 @@ pub fn Document::kind(self : Document) -> DiagramKind {
 /// per-diagram factory selection; the entity-grammar facades are selected by
 /// one classifier scan. A source matching none of them fails.
 pub fn parse(source : String) -> Document raise {
+  if parse_text_tool(source) is Some(diagram) {
+    return { diagram, }
+  }
   match () {
     _ if @parser.is_mbti_source(source) =>
       { diagram: Mbti(@parser.parse_mbti(source)), }

@@ -1,0 +1,9 @@
+import {
+  "moonbit-community/uml/style",
+  "moonbit-community/uml/svg",
+  "moonbitlang/core/string",
+}
+
+import {
+  "moonbitlang/core/test",
+} for "wbtest"

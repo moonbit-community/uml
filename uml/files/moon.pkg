@@ -1,0 +1,13 @@
+import {
+  "moonbit-community/uml/graphics",
+  "moonbit-community/uml/metrics",
+  "moonbit-community/uml/style",
+  "moonbit-community/uml/svg",
+  "moonbitlang/core/string",
+}
+
+import {
+  "moonbit-community/uml/metrics/heuristic",
+  "moonbit-community/graphviz/text/heuristic" @graphviz_heuristic,
+  "moonbitlang/core/test",
+} for "test"

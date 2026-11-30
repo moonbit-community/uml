@@ -1,0 +1,9 @@
+@startgit
+*   dad389a (HEAD -> main, tag: v1.0) Merge topic
+|\
+* | 10105e1 Update the build
+| * 4df8f1a (topic) Add a parser
+| * 0e1c4d2 Add fixtures
+|/
+* 941d329 Initial commit
+@endgit

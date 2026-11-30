@@ -135,7 +135,7 @@ fn cli_scheme() -> @style.ColorScheme {
 async fn main {
   let code = run(@env.args()[1:])
   if code != 0 {
-    @sys.exit(code)
+    @env.exit(code)
   }
 }
 
@@ -331,5 +331,10 @@ fn kind_name(kind : @api.DiagramKind) -> String {
     Yaml => "yaml"
     Toml => "toml"
     Dot => "dot"
+    Files => "files"
+    Ebnf => "ebnf"
+    Regex => "regex"
+    Git => "git"
+    Ditaa => "ditaa"
   }
 }

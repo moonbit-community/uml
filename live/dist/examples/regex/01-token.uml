@@ -1,0 +1,3 @@
+@startregex
+^(?<key>[A-Za-z_][A-Za-z0-9_]*)(?=:)(?::(?:on|off|[0-9]{1,3}))?$
+@endregex

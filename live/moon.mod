@@ -3,8 +3,8 @@ name = "moonbit-community/uml-live"
 version = "0.1.0"
 
 import {
-  "moonbit-community/rabbita@0.17.0",
-  "moonbit-community/rui@0.5.0",
+  "moonbit-community/rabbita@0.17.2",
+  "moonbit-community/rui@0.5.3",
   "moonbit-community/uml@0.4.4",
   "moonbit-community/graphviz@0.1.11",
 }

@@ -1,0 +1,14 @@
+@startfiles
+<note>
+Example project layout
+</note>
+/src/main.mbt
+/docs/guide.md
+/src/lib/parser.mbt
+<note>
+The parser is shared by the CLI and browser.
+</note>
+/src/lib/tokenizer.mbt
+/assets/
+/README.md
+@endfiles
