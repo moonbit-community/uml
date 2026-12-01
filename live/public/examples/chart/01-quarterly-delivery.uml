@@ -1,0 +1,7 @@
+@startchart
+legend bottom
+h-axis [Q1, Q2, Q3, Q4]
+v-axis 0 --> 50 grid
+bar "Delivered" [22, 31, 29, 40] #3366CC
+line "Target" [20, 25, 33, 38] #DC3912
+@endchart

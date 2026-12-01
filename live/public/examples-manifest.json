@@ -124,6 +124,9 @@
   "flow": [
     "01-request-flow.uml"
   ],
+  "chart": [
+    "01-quarterly-delivery.uml"
+  ],
   "component": [
     "01-basic.uml",
     "02-interfaces.uml",

@@ -1,0 +1,7 @@
+import {
+  "moonbitlang/core/string",
+  "moonbit-community/uml/metrics",
+  "moonbit-community/uml/style",
+  "moonbit-community/uml/svg",
+  "moonbit-community/uml/tokenizer",
+}

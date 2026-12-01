@@ -24,6 +24,7 @@ pub enum Diagram {
   Packet(@packet.PacketDiagram)
   Board(@board.BoardDiagram)
   Flow(@flowdiagram.FlowDiagram)
+  Chart(@chart.ChartDiagram)
 }
 
 ///|
@@ -60,6 +61,7 @@ pub(all) enum DiagramKind {
   Packet
   Board
   Flow
+  Chart
 }
 
 ///|
@@ -203,6 +205,7 @@ fn Diagram::render_svg_with(
     Packet(diagram) => diagram.render_svg(text_context, color_scheme~)
     Board(diagram) => diagram.render_svg(text_context, color_scheme~)
     Flow(diagram) => diagram.render_svg(text_context, color_scheme~)
+    Chart(diagram) => diagram.render_svg(text_context, color_scheme~)
   }
 }
 
@@ -239,6 +242,7 @@ pub fn Document::kind(self : Document) -> DiagramKind {
     Packet(_) => Packet
     Board(_) => Board
     Flow(_) => Flow
+    Chart(_) => Chart
   }
 }
 

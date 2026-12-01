@@ -341,5 +341,6 @@ fn kind_name(kind : @api.DiagramKind) -> String {
     Packet => "packet"
     Board => "board"
     Flow => "flow"
+    Chart => "chart"
   }
 }
