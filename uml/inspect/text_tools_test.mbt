@@ -153,3 +153,38 @@ test "Board reports orphan releases on the original source line" {
     _ => fail("expected an orphan release diagnostic")
   }
 }
+
+///|
+test "Flow dispatches quoted tiles and links to both SVG APIs" {
+  let source = "@startflow\na \"A & B\"\ne b \"C\"\nw a\n@endflow"
+  let document = @api.parse(source)
+  assert_true(document.kind() is @api.Flow)
+  let svg = render_text_tool(document)
+  assert_true(svg.contains("A &amp; B"))
+  assert_true(svg.contains("class=\"flow-link\""))
+  assert_eq(
+    svg.split("class=\"flow-link\"").count(),
+    svg.split("class=\"flow-link-end\"").count(),
+  )
+  assert_eq(
+    svg,
+    @api.render_embedded_svg(
+      source,
+      measurer=text_measurer,
+      graphviz_context~,
+      member_states=Map([]),
+    ),
+  )
+}
+
+///|
+test "Flow reports unknown tile links on the original line" {
+  let prefix = "preamble\n@startflow\na \"A\"\n"
+  try @api.parse(prefix + "missing\n@endflow") catch {
+    @tokenizer.SyntaxError(line, _) =>
+      assert_eq(line, prefix.split("\n").count())
+    error => raise error
+  } noraise {
+    _ => fail("expected an unknown tile diagnostic")
+  }
+}

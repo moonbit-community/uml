@@ -118,6 +118,9 @@
   "board": [
     "01-release-board.uml"
   ],
+  "flow": [
+    "01-request-flow.uml"
+  ],
   "component": [
     "01-basic.uml",
     "02-interfaces.uml",
