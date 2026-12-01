@@ -1,0 +1,18 @@
+@startchen
+entity "Student" as STUDENT {
+  "Student number" as StudentNo <<key>>
+  Name {
+    Given
+    Family
+  }
+}
+entity "Course" as COURSE {
+  Code <<key>>
+  Title
+}
+relationship "enrolls in" as ENROLLMENT {
+  Term
+}
+ENROLLMENT -N- STUDENT
+ENROLLMENT =(1, M)= COURSE
+@endchen

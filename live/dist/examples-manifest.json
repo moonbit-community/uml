@@ -133,6 +133,12 @@
   "wire": [
     "01-components.uml"
   ],
+  "chen": [
+    "01-enrollment.uml"
+  ],
+  "gantt": [
+    "01-delivery-plan.uml"
+  ],
   "component": [
     "01-basic.uml",
     "02-interfaces.uml",

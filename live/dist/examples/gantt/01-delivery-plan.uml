@@ -1,0 +1,7 @@
+@startgantt
+Project starts 2026-04-27
+[Prototype] as [prototype] lasts 4 days
+[Review] starts at [prototype]'s end and lasts 2 days
+then [Ship] lasts 3 days
+[Launch] happens at [Ship]'s end
+@endgantt

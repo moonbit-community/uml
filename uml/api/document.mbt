@@ -27,6 +27,8 @@ pub enum Diagram {
   Chart(@chart.ChartDiagram)
   Salt(@salt.SaltDiagram)
   Wire(@wire.WireDiagram)
+  Chen(@chen.ChenDiagram)
+  Gantt(@gantt.GanttDiagram)
 }
 
 ///|
@@ -66,6 +68,8 @@ pub(all) enum DiagramKind {
   Chart
   Salt
   Wire
+  Chen
+  Gantt
 }
 
 ///|
@@ -212,6 +216,8 @@ fn Diagram::render_svg_with(
     Chart(diagram) => diagram.render_svg(text_context, color_scheme~)
     Salt(diagram) => diagram.render_svg(text_context, color_scheme~)
     Wire(diagram) => diagram.render_svg(text_context, color_scheme~)
+    Chen(diagram) => diagram.render_svg(text_context, color_scheme~)
+    Gantt(diagram) => diagram.render_svg(text_context, color_scheme~)
   }
 }
 
@@ -251,6 +257,8 @@ pub fn Document::kind(self : Document) -> DiagramKind {
     Chart(_) => Chart
     Salt(_) => Salt
     Wire(_) => Wire
+    Chen(_) => Chen
+    Gantt(_) => Gantt
   }
 }
 
