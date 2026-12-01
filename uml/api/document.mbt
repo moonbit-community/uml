@@ -29,6 +29,7 @@ pub enum Diagram {
   Wire(@wire.WireDiagram)
   Chen(@chen.ChenDiagram)
   Gantt(@gantt.GanttDiagram)
+  Bpm(@bpm.BpmDiagram)
 }
 
 ///|
@@ -70,6 +71,7 @@ pub(all) enum DiagramKind {
   Wire
   Chen
   Gantt
+  Bpm
 }
 
 ///|
@@ -218,6 +220,7 @@ fn Diagram::render_svg_with(
     Wire(diagram) => diagram.render_svg(text_context, color_scheme~)
     Chen(diagram) => diagram.render_svg(text_context, color_scheme~)
     Gantt(diagram) => diagram.render_svg(text_context, color_scheme~)
+    Bpm(diagram) => diagram.render_svg(text_context, color_scheme~)
   }
 }
 
@@ -259,6 +262,7 @@ pub fn Document::kind(self : Document) -> DiagramKind {
     Wire(_) => Wire
     Chen(_) => Chen
     Gantt(_) => Gantt
+    Bpm(_) => Bpm
   }
 }
 

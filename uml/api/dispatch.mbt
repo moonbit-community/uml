@@ -422,6 +422,7 @@ fn parse_text_tool(source : String) -> Diagram? raise @tokenizer.ParseError {
       "@startwire" => "wire"
       "@startchen" => "chen"
       "@startgantt" => "gantt"
+      "@startbpm" => "bpm"
       _ => return None
     }
     let options = cursor.take_rest_trimmed()
@@ -452,6 +453,7 @@ fn parse_text_tool(source : String) -> Diagram? raise @tokenizer.ParseError {
         "wire" => Wire(@wire.parse(body))
         "chen" => Chen(@chen.parse(body))
         "gantt" => Gantt(@gantt.parse(body))
+        "bpm" => Bpm(@bpm.parse(body))
         _ => Ditaa(@ditaa.parse(body, options))
       }
     } catch {

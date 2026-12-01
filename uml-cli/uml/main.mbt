@@ -346,5 +346,6 @@ fn kind_name(kind : @api.DiagramKind) -> String {
     Wire => "wire"
     Chen => "chen"
     Gantt => "gantt"
+    Bpm => "bpm"
   }
 }

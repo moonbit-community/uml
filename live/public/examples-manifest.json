@@ -139,6 +139,9 @@
   "gantt": [
     "01-delivery-plan.uml"
   ],
+  "bpm": [
+    "01-approval.uml"
+  ],
   "component": [
     "01-basic.uml",
     "02-interfaces.uml",

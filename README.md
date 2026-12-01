@@ -54,21 +54,22 @@ TOML and MBTI are supported by this project and are not PlantUML diagram types.
 | YAML | supported |
 | DOT | supported |
 | IE entity-relationship | `entity` declarations and crow's-foot relations supported via class grammar |
-| BPMN (`@startbpm`) | not implemented |
-| Gantt | not implemented |
-| Nwdiag (`@startnwdiag`) | not implemented |
-| Salt / Wire | not implemented |
-| Packet | not implemented |
-| Chart | not implemented |
-| Chen entity-relationship (`@startchen`) | not implemented |
-| EBNF | not implemented |
-| Regex | not implemented |
-| Git | not implemented |
-| Files | not implemented |
-| Board | not implemented |
-| HCL | not implemented |
-| Flow | not implemented |
-| Ditaa | not implemented |
+| BPM (`@startbpm`) | actions, branches, and named gateways; not full BPMN |
+| Gantt | dated tasks, dependencies, milestones, and a daily ruler |
+| Nwdiag (`@startnwdiag`) | network rows, shared hosts, and addresses |
+| Salt | grid wireframes with common form controls |
+| Wire | nested components, connectors, ports, and buses |
+| Packet | bit ranges, wrapping, and bidirectional scales |
+| Chart | single-axis categorical bars and lines |
+| Chen entity-relationship (`@startchen`) | entities, relationships, attributes, and cardinality |
+| EBNF | railroad diagrams for productions |
+| Regex | railroad diagrams; patterns are not executed |
+| Git | commits, refs, and merges from source text |
+| Files | directory trees and notes |
+| Board | activity columns and release cards |
+| HCL | configuration blocks rendered as data trees |
+| Flow | directional tiles and links |
+| Ditaa | native SVG for common ASCII shapes and connectors |
 
 PlantUML's Nwdiag renderer is not the broader blockdiag suite (`seqdiag`,
 `actdiag`, `blockdiag`, and `rackdiag`). Chronology and JCCKit are not listed

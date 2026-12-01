@@ -19,6 +19,7 @@ import {
   "moonbit-community/uml/wire",
   "moonbit-community/uml/chen",
   "moonbit-community/uml/gantt",
+  "moonbit-community/uml/bpm",
   "moonbit-community/graphviz/attrs",
   "moonbit-community/graphviz/cgraph",
   "moonbit-community/graphviz/dot" @gv_dot,

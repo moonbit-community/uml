@@ -1,0 +1,9 @@
+@startbpm
+:Receive request;
+new branch
+:Approve;
+else
+:Reject;
+end branch
+:Send response;
+@endbpm
