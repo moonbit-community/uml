@@ -13,6 +13,7 @@ pub enum Diagram {
   Json(@structured.StructuredDiagram)
   Yaml(@structured.StructuredDiagram)
   Toml(@structured.StructuredDiagram)
+  Hcl(@structured.StructuredDiagram)
   Dot(DotDiagram)
   Files(@files.FilesDiagram)
   Ebnf(@railroad.EbnfDiagram)
@@ -48,6 +49,7 @@ pub(all) enum DiagramKind {
   Json
   Yaml
   Toml
+  Hcl
   Dot
   Files
   Ebnf
@@ -185,7 +187,7 @@ fn Diagram::render_svg_with(
         color_scheme~,
         member_interaction?,
       )
-    Json(diagram) | Yaml(diagram) | Toml(diagram) =>
+    Json(diagram) | Yaml(diagram) | Toml(diagram) | Hcl(diagram) =>
       @render.render_structured_svg(text_context, diagram, color_scheme~)
     Dot(diagram) =>
       diagram.render_svg(
@@ -226,6 +228,7 @@ pub fn Document::kind(self : Document) -> DiagramKind {
     Json(_) => Json
     Yaml(_) => Yaml
     Toml(_) => Toml
+    Hcl(_) => Hcl
     Dot(_) => Dot
     Files(_) => Files
     Ebnf(_) => Ebnf

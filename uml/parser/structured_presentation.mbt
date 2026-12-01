@@ -1,6 +1,7 @@
 ///|
 priv struct StructuredSource {
   data : String
+  data_lines : Array[Int32]
   style : @style.DocumentStyle
   styles : Array[@structured.StructuredStyleProperty]
   highlights : Array[@structured.StructuredHighlight]
@@ -19,6 +20,7 @@ fn structured_source(
     end => end == "@end" + marker,
   )
   let data = []
+  let data_lines : Array[Int32] = []
   let style = @style.DocumentStyle::empty()
   let styles : Array[@structured.StructuredStyleProperty] = []
   let highlights : Array[@structured.StructuredHighlight] = []
@@ -117,9 +119,10 @@ fn structured_source(
       continue
     }
     data.push(raw.to_owned())
+    data_lines.push(index + 1)
   }
   guard !in_style else {
     raise @tokenizer.SyntaxError(1, "unclosed structured style block")
   }
-  { data: data.join("\n"), style, styles, highlights, }
+  { data: data.join("\n"), data_lines, style, styles, highlights, }
 }

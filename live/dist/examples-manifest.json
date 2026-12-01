@@ -56,6 +56,9 @@
     "03-array-of-tables.umlx",
     "04-inline-and-boundaries.umlx"
   ],
+  "hcl": [
+    "01-service.uml"
+  ],
   "json": [
     "01-basic.uml",
     "02-nested-object.uml",

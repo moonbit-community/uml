@@ -48,6 +48,7 @@ pub(all) enum StructuredFormat {
   Json
   Yaml
   Toml
+  Hcl
 }
 
 ///|
@@ -62,6 +63,7 @@ pub fn StructuredFormat::aria_label(self : StructuredFormat) -> String {
     Json => "JSON diagram"
     Yaml => "YAML diagram"
     Toml => "TOML diagram"
+    Hcl => "HCL diagram"
   }
 }
 

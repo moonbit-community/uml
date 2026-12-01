@@ -1,0 +1,15 @@
+@starthcl
+resource "service" "api" {
+  name = "gateway"
+  enabled = true
+  image = var.image
+  tags = {
+    environment = "dev"
+    team = "platform"
+  }
+  allowed_ports = concat(["8080"], ["8443"])
+}
+variable "image" {
+  default = "gateway:latest"
+}
+@endhcl

@@ -209,7 +209,7 @@ fn structured_paint(
   }
   let family = match diagram.format {
     Json => "jsondiagram"
-    Yaml => "yamldiagram"
+    Yaml | Hcl => "yamldiagram"
     Toml => "tomldiagram"
   }
   let selected : Array[(Int32, Int32, @structured.StructuredStyleProperty)] = []

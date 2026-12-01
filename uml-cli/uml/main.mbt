@@ -330,6 +330,7 @@ fn kind_name(kind : @api.DiagramKind) -> String {
     Json => "json"
     Yaml => "yaml"
     Toml => "toml"
+    Hcl => "hcl"
     Dot => "dot"
     Files => "files"
     Ebnf => "ebnf"
