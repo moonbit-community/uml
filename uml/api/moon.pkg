@@ -11,6 +11,7 @@ import {
   "moonbit-community/uml/gitdiagram",
   "moonbit-community/uml/ditaa",
   "moonbit-community/uml/nwdiag",
+  "moonbit-community/uml/packet",
   "moonbit-community/graphviz/attrs",
   "moonbit-community/graphviz/cgraph",
   "moonbit-community/graphviz/dot" @gv_dot,

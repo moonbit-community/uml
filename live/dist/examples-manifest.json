@@ -109,6 +109,12 @@
   "ditaa": [
     "01-asset-pipeline.uml"
   ],
+  "nwdiag": [
+    "01-shared-host.uml"
+  ],
+  "packet": [
+    "01-header.uml"
+  ],
   "component": [
     "01-basic.uml",
     "02-interfaces.uml",

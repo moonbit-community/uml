@@ -1,0 +1,10 @@
+@startpacketdiag
+packetdiag {
+  colwidth = 16
+  0-3: Version
+  4-7: Flags
+  8-19: Payload length
+  * Message type [len=4]
+  * Sequence number [len=8]
+}
+@endpacketdiag

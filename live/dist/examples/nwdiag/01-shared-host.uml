@@ -1,0 +1,14 @@
+@startnwdiag
+nwdiag {
+  network public {
+    address = "192.0.2.0/24"
+    web [address = "192.0.2.10"];
+    gateway [address = "192.0.2.1"];
+  }
+  network private {
+    address = "198.51.100.0/24"
+    gateway [address = "198.51.100.1"];
+    database [address = "198.51.100.10"];
+  }
+}
+@endnwdiag

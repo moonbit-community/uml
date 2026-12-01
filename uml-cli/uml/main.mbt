@@ -337,5 +337,6 @@ fn kind_name(kind : @api.DiagramKind) -> String {
     Git => "git"
     Ditaa => "ditaa"
     Nwdiag => "nwdiag"
+    Packet => "packet"
   }
 }

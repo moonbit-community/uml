@@ -20,6 +20,7 @@ pub enum Diagram {
   Git(@gitdiagram.GitDiagram)
   Ditaa(@ditaa.DitaaDiagram)
   Nwdiag(@nwdiag.NwdiagDiagram)
+  Packet(@packet.PacketDiagram)
 }
 
 ///|
@@ -52,6 +53,7 @@ pub(all) enum DiagramKind {
   Git
   Ditaa
   Nwdiag
+  Packet
 }
 
 ///|
@@ -192,6 +194,7 @@ fn Diagram::render_svg_with(
     Git(diagram) => diagram.render_svg(text_context, color_scheme~)
     Ditaa(diagram) => diagram.render_svg(color_scheme~)
     Nwdiag(diagram) => diagram.render_svg(text_context, color_scheme~)
+    Packet(diagram) => diagram.render_svg(text_context, color_scheme~)
   }
 }
 
@@ -224,6 +227,7 @@ pub fn Document::kind(self : Document) -> DiagramKind {
     Git(_) => Git
     Ditaa(_) => Ditaa
     Nwdiag(_) => Nwdiag
+    Packet(_) => Packet
   }
 }
 

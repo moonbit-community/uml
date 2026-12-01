@@ -413,6 +413,7 @@ fn parse_text_tool(source : String) -> Diagram? raise @tokenizer.ParseError {
       "@startgit" => "git"
       "@startditaa" => "ditaa"
       "@startnwdiag" => "nwdiag"
+      "@startpacketdiag" => "packetdiag"
       _ => return None
     }
     let options = cursor.take_rest_trimmed()
@@ -434,6 +435,7 @@ fn parse_text_tool(source : String) -> Diagram? raise @tokenizer.ParseError {
         "regex" => Regex(@railroad.parse_regex(body))
         "git" => Git(@gitdiagram.parse(body))
         "nwdiag" => Nwdiag(@nwdiag.parse(body))
+        "packetdiag" => Packet(@packet.parse(body))
         _ => Ditaa(@ditaa.parse(body, options))
       }
     } catch {

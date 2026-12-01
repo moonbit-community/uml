@@ -88,3 +88,33 @@ test "Nwdiag reports syntax errors on the original source line" {
     _ => fail("an unclosed address quote must be rejected")
   }
 }
+
+///|
+test "Packet routes marked source through both SVG APIs" {
+  let source = "preamble\n@STARTPACKETDIAG\n0-7: Version\n@ENDPACKETDIAG\nnot a field"
+  let document = @api.parse(source)
+  @test.assert_eq(document.kind() is @api.Packet, true)
+  let svg = render_text_tool(document)
+  @test.assert_eq(svg.contains(">Version</text>"), true)
+  @test.assert_eq(
+    svg,
+    @api.render_embedded_svg(
+      source,
+      measurer=text_measurer,
+      graphviz_context~,
+      member_states=Map([]),
+    ),
+  )
+}
+
+///|
+test "Packet preserves the original source line of a malformed field" {
+  let prefix = "preamble\n@startpacketdiag\ncolwidth = 4\n"
+  try @api.parse(prefix + "8-3: Invalid\n@endpacketdiag") catch {
+    @tokenizer.SyntaxError(line, _) =>
+      @test.assert_eq(line, prefix.split("\n").count())
+    error => raise error
+  } noraise {
+    _ => fail("expected a reversed-range diagnostic")
+  }
+}
