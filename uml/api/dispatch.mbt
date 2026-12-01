@@ -418,6 +418,8 @@ fn parse_text_tool(source : String) -> Diagram? raise @tokenizer.ParseError {
       "@startflow" => "flow"
       "@starthcl" => "hcl"
       "@startchart" => "chart"
+      "@startsalt" => "salt"
+      "@startwire" => "wire"
       _ => return None
     }
     let options = cursor.take_rest_trimmed()
@@ -444,6 +446,8 @@ fn parse_text_tool(source : String) -> Diagram? raise @tokenizer.ParseError {
         "flow" => Flow(@flowdiagram.parse(body))
         "hcl" => Hcl(@parser.parse_structured_hcl(body.join("\n")))
         "chart" => Chart(@chart.parse(body))
+        "salt" => Salt(@salt.parse(body))
+        "wire" => Wire(@wire.parse(body))
         _ => Ditaa(@ditaa.parse(body, options))
       }
     } catch {

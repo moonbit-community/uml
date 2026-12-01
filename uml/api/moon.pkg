@@ -15,6 +15,8 @@ import {
   "moonbit-community/uml/board",
   "moonbit-community/uml/flowdiagram",
   "moonbit-community/uml/chart",
+  "moonbit-community/uml/salt",
+  "moonbit-community/uml/wire",
   "moonbit-community/graphviz/attrs",
   "moonbit-community/graphviz/cgraph",
   "moonbit-community/graphviz/dot" @gv_dot,

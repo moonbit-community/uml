@@ -1,0 +1,9 @@
+@startwire
+* Controller [150x90] #LightBlue
+    * UART [90x36]
+----
+* Display [130x90] #LightYellow
+    * Input [80x36]
+Controller.UART(100%,50%) -> Display.Input #DarkBlue : Data
+spot Controller.UART(100%,50%) #DarkBlue
+@endwire

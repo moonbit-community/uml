@@ -127,6 +127,12 @@
   "chart": [
     "01-quarterly-delivery.uml"
   ],
+  "salt": [
+    "01-settings.uml"
+  ],
+  "wire": [
+    "01-components.uml"
+  ],
   "component": [
     "01-basic.uml",
     "02-interfaces.uml",

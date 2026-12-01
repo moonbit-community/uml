@@ -1,0 +1,10 @@
+@startsalt
+{^ "Account settings"
+  Name | "Ada Lovelace   "
+  Theme | ^System   ^
+  Notifications | { [X] Email | [ ] SMS }
+  Visibility | { (X) Private | () Public }
+  -- | *
+  [Cancel] | [Save changes]
+}
+@endsalt
