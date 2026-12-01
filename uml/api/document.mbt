@@ -21,6 +21,7 @@ pub enum Diagram {
   Ditaa(@ditaa.DitaaDiagram)
   Nwdiag(@nwdiag.NwdiagDiagram)
   Packet(@packet.PacketDiagram)
+  Board(@board.BoardDiagram)
 }
 
 ///|
@@ -54,6 +55,7 @@ pub(all) enum DiagramKind {
   Ditaa
   Nwdiag
   Packet
+  Board
 }
 
 ///|
@@ -195,6 +197,7 @@ fn Diagram::render_svg_with(
     Ditaa(diagram) => diagram.render_svg(color_scheme~)
     Nwdiag(diagram) => diagram.render_svg(text_context, color_scheme~)
     Packet(diagram) => diagram.render_svg(text_context, color_scheme~)
+    Board(diagram) => diagram.render_svg(text_context, color_scheme~)
   }
 }
 
@@ -228,6 +231,7 @@ pub fn Document::kind(self : Document) -> DiagramKind {
     Ditaa(_) => Ditaa
     Nwdiag(_) => Nwdiag
     Packet(_) => Packet
+    Board(_) => Board
   }
 }
 

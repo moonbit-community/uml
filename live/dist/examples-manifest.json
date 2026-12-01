@@ -115,6 +115,9 @@
   "packet": [
     "01-header.uml"
   ],
+  "board": [
+    "01-release-board.uml"
+  ],
   "component": [
     "01-basic.uml",
     "02-interfaces.uml",

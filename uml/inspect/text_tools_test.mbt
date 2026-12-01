@@ -118,3 +118,38 @@ test "Packet preserves the original source line of a malformed field" {
     _ => fail("expected a reversed-range diagnostic")
   }
 }
+
+///|
+test "Board draws activity cards, releases and stage dividers" {
+  let source = "@startboard\nClient & team\n+ Prototype\n++ Review\nService\n@endboard"
+  let document = @api.parse(source)
+  @test.assert_eq(document.kind() is @api.Board, true)
+  let svg = render_text_tool(document)
+  for
+    marker in [
+      "board-activity", "board-release", "board-stage-divider", "Client &amp; team",
+    ] {
+    @test.assert_eq(svg.contains(marker), true)
+  }
+  @test.assert_eq(
+    svg,
+    @api.render_embedded_svg(
+      source,
+      measurer=text_measurer,
+      graphviz_context~,
+      member_states=Map([]),
+    ),
+  )
+}
+
+///|
+test "Board reports orphan releases on the original source line" {
+  let prefix = "preamble\n@startboard\n' A section comment\n"
+  try @api.parse(prefix + "+ Release\n@endboard") catch {
+    @tokenizer.SyntaxError(line, _) =>
+      @test.assert_eq(line, prefix.split("\n").count())
+    error => raise error
+  } noraise {
+    _ => fail("expected an orphan release diagnostic")
+  }
+}
