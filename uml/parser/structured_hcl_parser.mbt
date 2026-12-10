@@ -2,14 +2,6 @@
 const HCL_MAX_DEPTH : Int32 = 128
 
 ///|
-fn @tokenizer.Cursor::hcl_error(
-  self : @tokenizer.Cursor,
-  message : String,
-) -> @tokenizer.ParseError {
-  @tokenizer.SyntaxError(self.diagnostic(message).line_number(), message)
-}
-
-///|
 fn @tokenizer.Cursor::hcl_skip(self : @tokenizer.Cursor) -> Unit {
   while true {
     ignore(self.skip_while(Char::is_whitespace))
@@ -37,13 +29,13 @@ fn @tokenizer.Cursor::hcl_atom(
         _ => text.write_char(c)
       }
     }
-    raise self.hcl_error("unclosed HCL string")
+    raise self.parse_error("unclosed HCL string")
   }
   let text = self.take_while(c => {
     !c.is_whitespace() && !"{}[]()=,:#\"".contains(c.to_string())
   })
   guard !text.is_empty() else {
-    raise self.hcl_error("expected an HCL name or value")
+    raise self.parse_error("expected an HCL name or value")
   }
   (text, false)
 }
@@ -59,7 +51,7 @@ fn @tokenizer.Cursor::hcl_object(
     let (name, _) = self.hcl_atom()
     self.hcl_skip()
     guard self.consume('=') || self.consume(':') else {
-      raise self.hcl_error("expected '=' or ':' after an HCL field name")
+      raise self.parse_error("expected '=' or ':' after an HCL field name")
     }
     fields[name] = self.hcl_value(depth + 1)
     self.hcl_skip()
@@ -98,7 +90,7 @@ fn @tokenizer.Cursor::hcl_value(
 ) -> Json raise @tokenizer.ParseError {
   self.hcl_skip()
   guard depth <= HCL_MAX_DEPTH else {
-    raise self.hcl_error("HCL value is nested too deeply")
+    raise self.parse_error("HCL value is nested too deeply")
   }
   if self.consume('{') {
     return self.hcl_object(depth)
@@ -132,7 +124,7 @@ fn hcl_root(source : String) -> Json raise @tokenizer.ParseError {
       cursor.hcl_skip()
     }
     guard !words.is_empty() else {
-      raise cursor.hcl_error("expected an HCL block name")
+      raise cursor.parse_error("expected an HCL block name")
     }
     blocks[words.join(" ")] = cursor.hcl_object(0)
     cursor.hcl_skip()

@@ -23,10 +23,15 @@ priv struct Declaration {
 ///|
 priv struct ScheduleTask {
   label : String
-  start : Int32
   end : Int32
   milestone : Bool
   dependency : (Int32, Bool)?
+  work : Array[(Int32, Int32)]
+}
+
+///|
+fn ScheduleTask::start(self : ScheduleTask) -> Int32 {
+  self.work[0].0
 }
 
 ///|
@@ -36,6 +41,7 @@ pub struct GanttDiagram {
   priv end : Int32
   priv dated : Bool
   priv footbox : Bool
+  priv calendar : Calendar
 }
 
 ///|
@@ -49,13 +55,13 @@ fn @tokenizer.Cursor::gantt_consume(
   self : @tokenizer.Cursor,
   word : String,
 ) -> Bool {
-  let saved = self.offset()
-  if self.gantt_token().equal_ignore_ascii_case(word) {
-    true
-  } else {
-    ignore(self.restore(saved))
-    false
-  }
+  self.attempt(cursor => {
+    guard cursor.gantt_token().equal_ignore_ascii_case(word) else {
+      return None
+    }
+    Some(())
+  })
+  is Some(_)
 }
 
 ///|
@@ -134,19 +140,20 @@ fn @tokenizer.Cursor::gantt_done(self : @tokenizer.Cursor) -> Bool {
 ///|
 fn @tokenizer.Cursor::gantt_arrow(self : @tokenizer.Cursor) -> Bool {
   self.skip_inline_spaces()
-  let saved = self.offset()
-  if self.skip_while(c => c == '-') > 0 && self.consume('>') {
-    true
-  } else {
-    ignore(self.restore(saved))
-    false
-  }
+  self.attempt(cursor => {
+    guard cursor.skip_while(c => c == '-') > 0 && cursor.consume('>') else {
+      return None
+    }
+    Some(())
+  })
+  is Some(_)
 }
 
 ///|
 fn read_task_clauses(
   task : Declaration,
   cursor : @tokenizer.Cursor,
+  calendar : Calendar,
   line : Int32,
 ) -> Unit raise @tokenizer.ParseError {
   while true {
@@ -155,7 +162,7 @@ fn read_task_clauses(
         let amount = unsigned_number(cursor.gantt_token())
         let scale = match cursor.gantt_token().to_lower() {
           "day" | "days" => 1
-          "week" | "weeks" => DAYS_PER_WEEK
+          "week" | "weeks" => calendar.days_in_week()
           _ =>
             raise @tokenizer.SyntaxError(
               line, "Gantt duration must use days or weeks",
@@ -163,6 +170,7 @@ fn read_task_clauses(
         }
         guard amount is Some(amount) &&
           amount > 0 &&
+          scale > 0 &&
           amount <= MAX_TIMELINE_DAYS / scale else {
           raise @tokenizer.SyntaxError(
             line, "Gantt duration is outside the supported range",
@@ -202,8 +210,24 @@ fn schedule(
   ids : Map[String, Int32],
   date : Int32?,
   footbox : Bool,
+  calendar : Calendar,
+  overrides : Array[TaskCalendarRule],
 ) -> GanttDiagram raise @tokenizer.ParseError {
-  let origin = date.unwrap_or(0)
+  let origin = date.unwrap_or(Date::{ year: 1970, month: 1, day: 1, }.ordinal())
+  let limit = origin + MAX_TIMELINE_DAYS
+  let task_calendars : Map[Int32, Calendar] = Map([])
+  for rule in overrides {
+    let id = lookup_task(ids, rule.task, rule.line)
+    let task_calendar = match task_calendars.get(id) {
+      Some(task_calendar) => task_calendar
+      None => {
+        let task_calendar = Calendar::new()
+        task_calendars[id] = task_calendar
+        task_calendar
+      }
+    }
+    task_calendar.apply(rule.subject, rule.opened)
+  }
   let orders : Array[Array[Int32]] = Array::makei(declarations.length(), _ => [])
   let predecessors : Array[(Int32, Bool)?] = Array::make(
     declarations.length(),
@@ -231,6 +255,10 @@ fn schedule(
     let index = ready[head]
     head += 1
     let task = declarations[index]
+    let calendar = match task_calendars.get(index) {
+      Some(task_calendar) => calendar.with_overrides(task_calendar)
+      None => calendar
+    }
     let mut start = origin
     let mut dependency = None
     if predecessors[index] is Some((source, at_end)) {
@@ -238,7 +266,7 @@ fn schedule(
       start = if at_end {
         earlier.end - (if task.milestone { 1 } else { 0 })
       } else {
-        earlier.start
+        earlier.start()
       }
       if !task.milestone {
         dependency = Some((source, at_end))
@@ -251,7 +279,14 @@ fn schedule(
       }
       start = day
     } else if task.end is Some(last) && task.duration is Some(duration) {
-      start = last - duration
+      guard last <= limit &&
+        calendar.rewind(last, origin, duration) is Some(first) else {
+        raise @tokenizer.SyntaxError(
+          task.line,
+          "not enough working days before the Gantt task end",
+        )
+      }
+      start = first
     }
     guard task.end is None || date is Some(_) else {
       raise @tokenizer.SyntaxError(
@@ -259,32 +294,58 @@ fn schedule(
         "Gantt task dates need a project start",
       )
     }
+    guard start >= origin && start < limit else {
+      raise @tokenizer.SyntaxError(
+        task.line,
+        "Gantt task starts outside the supported project timeline",
+      )
+    }
     let stop = if task.milestone {
       start + 1
+    } else if task.end is Some(stop) {
+      stop
     } else {
-      task.end.unwrap_or(start + task.duration.unwrap_or(1))
+      guard calendar.advance(start, limit, task.duration.unwrap_or(1))
+        is Some(stop) else {
+        raise @tokenizer.SyntaxError(
+          task.line,
+          "not enough working days within the supported Gantt timeline",
+        )
+      }
+      stop
     }
-    guard start >= origin && stop > start && stop - origin <= MAX_TIMELINE_DAYS else {
+    guard stop > start && stop <= limit else {
       raise @tokenizer.SyntaxError(
         task.line,
         "Gantt task falls outside the supported project timeline",
       )
     }
-    if !task.milestone &&
-      task.end is Some(_) &&
-      task.duration is Some(duration) &&
-      stop - start != duration {
+    let work = if task.milestone {
+      [(start, stop)]
+    } else {
+      calendar.runs(start, stop, true)
+    }
+    guard !work.is_empty() else {
       raise @tokenizer.SyntaxError(
         task.line,
-        "Gantt task dates disagree with its duration",
+        "Gantt task dates contain no working days",
       )
+    }
+    if !task.milestone && task.end is Some(_) && task.duration is Some(duration) {
+      let available = work.fold(init=0, (total, run) => total + run.1 - run.0)
+      guard available == duration else {
+        raise @tokenizer.SyntaxError(
+          task.line,
+          "Gantt task dates disagree with its working duration",
+        )
+      }
     }
     scheduled[index] = Some({
       label: task.label,
-      start,
       end: stop,
       milestone: task.milestone,
       dependency,
+      work,
     })
     end = end.max(stop)
     ready.append(orders[index])
@@ -299,7 +360,7 @@ fn schedule(
     }
     tasks.push(task)
   }
-  { tasks, origin, end, dated: date is Some(_), footbox, }
+  { tasks, origin, end, dated: date is Some(_), footbox, calendar, }
 }
 
 ///|
@@ -318,6 +379,8 @@ fn lookup_task(
 pub fn parse(lines : Array[String]) -> GanttDiagram raise @tokenizer.ParseError {
   let declarations : Array[Declaration] = []
   let ids : Map[String, Int32] = Map([])
+  let calendar = Calendar::new()
+  let overrides : Array[TaskCalendarRule] = []
   let mut date = None
   let mut footbox = true
   for index, raw in lines {
@@ -352,6 +415,8 @@ pub fn parse(lines : Array[String]) -> GanttDiagram raise @tokenizer.ParseError 
         raise @tokenizer.SyntaxError(line, "unsupported Gantt show command")
       }
       footbox = true
+    } else if calendar.parse_line(overrides, cursor, line) {
+      ()
     } else {
       let then = cursor.gantt_consume("then")
       let label = cursor.gantt_label(line)
@@ -407,12 +472,12 @@ pub fn parse(lines : Array[String]) -> GanttDiagram raise @tokenizer.ParseError 
           declarations.push(task)
           task
         }
-        read_task_clauses(task, cursor, line)
+        read_task_clauses(task, cursor, calendar, line)
       }
     }
     guard cursor.gantt_done() else {
       raise @tokenizer.SyntaxError(line, "unexpected input after Gantt command")
     }
   }
-  schedule(declarations, ids, date, footbox)
+  schedule(declarations, ids, date, footbox, calendar, overrides)
 }

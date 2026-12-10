@@ -1,0 +1,11 @@
+@startchart
+title Regional balances and retention
+h-axis [Q1, Q2, Q3, Q4]
+v-axis "Net units" -50 --> 100
+v2-axis "Retention %" 0 --> 100
+stackMode stacked
+bar "North" [28, 36, -12, 24] #3366CC
+bar "South" [14, -18, -20, 34] #DC3912
+line "Retention" [55, 68, 64, 82] #25905B v2
+legend bottom
+@endchart

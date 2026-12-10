@@ -765,14 +765,13 @@ fn place_while(
   layouts : Array[ActivityNodeLayout],
   edges : Array[ActivityEdgeLayout],
 ) -> PlacedTile {
+  let measured = measure_loop(
+    text_context, entry, body, exit, nodes, metrics, small_metrics,
+  )
   let (width, axis) = while_columns(
-    text_context, entry, body, exit, exit_label, enter_label, nodes, metrics, small_metrics,
+    measured, exit_label, enter_label, small_metrics,
   )
-  let entry_size = nodes[entry].size(text_context, metrics, small_metrics)
-  let body_size = measure_sequence(
-    text_context, body, nodes, metrics, small_metrics,
-  )
-  let exit_size = nodes[exit].size(text_context, metrics, small_metrics)
+  let { entry: entry_size, body: body_size, exit: exit_size, .. } = measured
   let entry_placed = place_leaf(
     text_context,
     entry,
@@ -792,7 +791,7 @@ fn place_while(
     nodes,
     metrics,
     small_metrics,
-    x + axis - sequence_axis(text_context, body, nodes, metrics, small_metrics),
+    x + axis - measured.body_axis,
     body_y,
     layouts,
     edges,
@@ -881,14 +880,17 @@ fn place_repeat(
   layouts : Array[ActivityNodeLayout],
   edges : Array[ActivityEdgeLayout],
 ) -> PlacedTile {
-  let entry_size = nodes[entry].size(text_context, metrics, small_metrics)
-  let body_size = measure_sequence(
-    text_context, body, nodes, metrics, small_metrics,
+  let measured = measure_loop(
+    text_context, entry, body, exit, nodes, metrics, small_metrics,
   )
-  let exit_size = nodes[exit].size(text_context, metrics, small_metrics)
   let (width, axis) = repeat_columns(
-    text_context, entry, body, exit, retry_label, exit_label, nodes, metrics, small_metrics,
+    measured,
+    sequence_incoming_label(body, nodes),
+    retry_label,
+    exit_label,
+    small_metrics,
   )
+  let { entry: entry_size, body: body_size, exit: exit_size, .. } = measured
   let entry_placed = place_leaf(
     text_context,
     entry,
@@ -906,7 +908,7 @@ fn place_repeat(
     nodes,
     metrics,
     small_metrics,
-    x + axis - sequence_axis(text_context, body, nodes, metrics, small_metrics),
+    x + axis - measured.body_axis,
     body_y,
     layouts,
     edges,

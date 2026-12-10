@@ -101,9 +101,7 @@ fn initial_participant_layout(
       @tokenizer.display_stereotype(stereotype) + "\n" + participant.display
     })
     let label_size = TextSize::of_with(label, text_metrics.participant)
-    let width = (TextSize::of_with(label, text_metrics.participant).width + 14).max(
-      32,
-    )
+    let width = (label_size.width + 14).max(32)
     layouts.push({
       participant,
       text_metrics,
@@ -183,22 +181,23 @@ fn layout_participants(
   }
   constrain_participant_box_gaps(constraints, layouts, text_metrics)
 
-  // Teoz RealLine/PositiveForce: each endpoint moves only when its incoming
-  // constraint is violated. Revisit all forces until no endpoint moves; the
-  // adjacent participant constraints propagate changes without consuming
-  // already available space between later participants.
+  // All forces point to a later participant, so each source is final when visited.
+  let outgoing : Array[Array[(Int32, Double)]] = Array::makei(
+    layouts.length(),
+    _ => [],
+  )
+  for (first, last), required in constraints {
+    outgoing[first].push((last, required))
+  }
   let centers = Array::make(
     layouts.length(),
     horizontal_margin + layouts[0].width / 2,
   )
-  let mut changed = true
-  while changed {
-    changed = false
-    for (first, last), required in constraints {
+  for first, forces in outgoing {
+    for (last, required) in forces {
       let minimum = centers[first] + required
       if centers[last] < minimum {
         centers[last] = minimum
-        changed = true
       }
     }
   }

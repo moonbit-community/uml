@@ -2,18 +2,19 @@
 /// The legacy language is a Cuca/DOT graph. Its explicit links must never be
 /// reduced to modern activity tiles or mistaken for parenthesized use cases.
 pub fn is_legacy_activity(input : String) -> Bool {
-  input
-  .split("\n")
-  .any(line => {
-    let line = line.trim()
-    !line.has_prefix("'") &&
-    (
-      @tokenizer.find_unquoted_literal(line.to_owned(), "(*)") is Some(_) ||
-      @tokenizer.find_unquoted_literal(line.to_owned(), "(*top)") is Some(_) ||
-      (line.contains("==") && line.contains("->")) ||
-      line.has_prefix("if \"")
-    )
-  })
+  input.split("\n").any(is_legacy_activity_line)
+}
+
+///|
+pub fn is_legacy_activity_line(line : StringView) -> Bool {
+  let line = line.trim()
+  !line.has_prefix("'") &&
+  (
+    @tokenizer.find_unquoted_literal(line.to_owned(), "(*)") is Some(_) ||
+    @tokenizer.find_unquoted_literal(line.to_owned(), "(*top)") is Some(_) ||
+    (line.contains("==") && line.contains("->")) ||
+    line.has_prefix("if \"")
+  )
 }
 
 ///|

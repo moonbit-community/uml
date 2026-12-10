@@ -38,3 +38,16 @@ test "Gantt keeps original source lines for date errors" {
     _ => fail("expected an impossible date diagnostic")
   }
 }
+
+///|
+test "Project markers are an alias for Gantt and close the marked block" {
+  let body = "Project starts 2026-04-27\n[Build] lasts 2 days"
+  let gantt = @api.parse("@startgantt\n" + body + "\n@endgantt")
+  let project = @api.parse(
+    "preamble\n  @STARTPROJECT\r\n" +
+    body +
+    "\n@ENDPROJECT\r\nnot part of the chart",
+  )
+  assert_true(project.kind() is @api.Gantt)
+  assert_eq(render_text_tool(project), render_text_tool(gantt))
+}

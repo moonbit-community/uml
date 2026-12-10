@@ -1088,41 +1088,39 @@ fn measure_tile(
       }
     }
     WhileLoop(entry, body, exit, enter_label, exit_label) => {
-      let entry_size = nodes[entry].size(text_context, metrics, small_metrics)
-      let body_size = measure_sequence(
-        text_context, body, nodes, metrics, small_metrics,
+      let measured = measure_loop(
+        text_context, entry, body, exit, nodes, metrics, small_metrics,
       )
-      let exit_size = nodes[exit].size(text_context, metrics, small_metrics)
       let (width, _) = while_columns(
-        text_context, entry, body, exit, exit_label, enter_label, nodes, metrics,
-        small_metrics,
+        measured, exit_label, enter_label, small_metrics,
       )
       {
         width,
-        height: entry_size.height +
+        height: measured.entry.height +
         decision_body_gap(enter_label, small_metrics) +
-        body_size.height +
+        measured.body.height +
         WHILE_EXIT_GAP +
-        exit_size.height,
+        measured.exit.height,
       }
     }
     RepeatLoop(entry, body, exit, retry_label, exit_label) => {
-      let entry_size = nodes[entry].size(text_context, metrics, small_metrics)
-      let body_size = measure_sequence(
-        text_context, body, nodes, metrics, small_metrics,
+      let measured = measure_loop(
+        text_context, entry, body, exit, nodes, metrics, small_metrics,
       )
-      let exit_size = nodes[exit].size(text_context, metrics, small_metrics)
       let (width, _) = repeat_columns(
-        text_context, entry, body, exit, retry_label, exit_label, nodes, metrics,
+        measured,
+        sequence_incoming_label(body, nodes),
+        retry_label,
+        exit_label,
         small_metrics,
       )
       {
         width,
-        height: entry_size.height +
+        height: measured.entry.height +
         VERTICAL_GAP +
-        body_size.height +
+        measured.body.height +
         VERTICAL_GAP +
-        exit_size.height +
+        measured.exit.height +
         repeat_exit_padding(exit_label, small_metrics),
       }
     }

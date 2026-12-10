@@ -20,6 +20,9 @@ const DOUBLE_INSET : Double = 3.0
 const DIAMOND_DOUBLE_INSET : Double = 10.0
 
 ///|
+const SPECIALIZATION_DIAMETER : Double = 25.0
+
+///|
 const CANVAS_MARGIN : Double = 6.0
 
 ///|
@@ -27,6 +30,7 @@ fn Item::size(self : Item, font : @metrics.FontMetrics) -> (Double, Double) {
   let width = font.measure(self.label).width.to_double().max(1.0)
   let height = font.line_height.to_double()
   match self.kind {
+    Specialization => (SPECIALIZATION_DIAMETER, SPECIALIZATION_DIAMETER)
     Entity => (width + ENTITY_PADDING, height + ENTITY_PADDING)
     Relationship => {
       let w = width + 2.0 * height + DIAMOND_PADDING * 5.0.sqrt()
@@ -46,7 +50,7 @@ fn Kind::shape(self : Kind) -> String {
   match self {
     Entity => "box"
     Relationship => "diamond"
-    Attribute => "ellipse"
+    Attribute | Specialization => "ellipse"
   }
 }
 
@@ -56,6 +60,7 @@ fn Item::double_border(self : Item) -> Bool {
     Entity => self.decorations.contains("<<weak>>")
     Relationship => self.decorations.contains("<<identifying>>")
     Attribute => self.decorations.contains("<<multi>>")
+    Specialization => false
   }
 }
 
@@ -94,7 +99,7 @@ fn render_shape(
           ),
         ],
       )
-    Attribute =>
+    Attribute | Specialization =>
       writer.empty(
         "ellipse",
         attributes=[
@@ -155,6 +160,7 @@ fn draw_item(
     Entity => "chen-entity"
     Relationship => "chen-relationship"
     Attribute => "chen-attribute"
+    Specialization => "chen-specialization"
   }
   writer.open("g", attributes=[("class", kind_name), ("data-name", item.name)])
   let paint = [
@@ -219,6 +225,7 @@ fn draw_link(
   let link = diagram.links[edge.index]
   let source = diagram.items[link.source].name
   let target = diagram.items[link.target].name
+  let stroke = @svg.svg_color(link.stroke, scheme.line)
   writer.open("g", attributes=[
     ("class", "chen-link"),
     ("data-from", source),
@@ -234,10 +241,13 @@ fn draw_link(
           }),
         ),
       ),
-      ("stroke", @svg.svg_color(link.stroke, scheme.line)),
+      ("stroke", stroke),
       ("stroke-width", if link.total { "2" } else { "1" }),
       ("fill", "none"),
     ])
+  }
+  if link.middle is Some(mark) {
+    draw_middle(writer, edge, mark, stroke)
   }
   if edge.label is Some(point) && link.label is Some(value) {
     label(
@@ -283,8 +293,8 @@ pub fn ChenDiagram::render_svg(
   for index, link in self.links {
     let edge = graph.edge(nodes[link.source], nodes[link.target])
     edge.set_attr("dir", "none")
+    edge.set_attr("minlen", link.rank_gap.to_string())
     if link.label is Some(value) {
-      edge.set_attr("minlen", "2")
       edge.set_attr("label", value)
       edge.set_attr("fontname", CHEN_FONT)
       edge.set_attr("fontsize", CHEN_FONT_SIZE.to_string())

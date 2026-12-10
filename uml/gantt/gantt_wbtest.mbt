@@ -9,9 +9,9 @@ test "Gantt schedules finish-to-start dependencies and marks the last included d
   let check = diagram.tasks[1]
   let release = diagram.tasks[2]
   let launch = diagram.tasks[3]
-  assert_eq(build.start, diagram.origin)
-  assert_eq(check.start, build.end)
-  assert_eq(release.start, check.end)
+  assert_eq(build.start(), diagram.origin)
+  assert_eq(check.start(), build.end)
+  assert_eq(release.start(), check.end)
   assert_eq(launch.end, release.end)
   assert_true(launch.milestone)
   assert_eq(diagram.day_label(build.end), "May 1")
@@ -25,19 +25,19 @@ test "Gantt supports explicit dates and treats ends as inclusive" {
   ])
   let leap = diagram.tasks[0]
   let next = diagram.tasks[1]
-  assert_eq(diagram.day_label(leap.start), diagram.day_label(leap.end - 1))
-  assert_eq(diagram.day_label(leap.start), "Feb 29")
-  assert_eq(next.start, leap.end)
-  assert_eq(diagram.day_label(next.start), "Mar 1")
+  assert_eq(diagram.day_label(leap.start()), diagram.day_label(leap.end - 1))
+  assert_eq(diagram.day_label(leap.start()), "Feb 29")
+  assert_eq(next.start(), leap.end)
+  assert_eq(diagram.day_label(next.start()), "Mar 1")
 }
 
 ///|
-test "Gantt validates dates, dependency loops and unsupported calendars" {
+test "Gantt validates dates, dependency loops and reversed calendar ranges" {
   for
     source in [
       ["Project starts 2100-02-29"],
       ["[A] starts at [B]'s end", "[B] starts at [A]'s end"],
-      ["saturday are closed"],
+      ["2026-05-12 to 2026-05-11 are closed"],
     ] {
     try parse(source) catch {
       @tokenizer.SyntaxError(_, _) => ()

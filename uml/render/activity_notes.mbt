@@ -124,15 +124,23 @@ fn tile_axis(
       axis
     }
     WhileLoop(entry, body, exit, enter_label, exit_label) => {
+      let measured = measure_loop(
+        text_context, entry, body, exit, nodes, metrics, small_metrics,
+      )
       let (_, axis) = while_columns(
-        text_context, entry, body, exit, exit_label, enter_label, nodes, metrics,
-        small_metrics,
+        measured, exit_label, enter_label, small_metrics,
       )
       axis
     }
     RepeatLoop(entry, body, exit, retry_label, exit_label) => {
+      let measured = measure_loop(
+        text_context, entry, body, exit, nodes, metrics, small_metrics,
+      )
       let (_, axis) = repeat_columns(
-        text_context, entry, body, exit, retry_label, exit_label, nodes, metrics,
+        measured,
+        sequence_incoming_label(body, nodes),
+        retry_label,
+        exit_label,
         small_metrics,
       )
       axis

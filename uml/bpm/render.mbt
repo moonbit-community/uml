@@ -33,11 +33,7 @@ priv struct Size {
 
 ///|
 fn action_lines(label : String) -> Array[String] {
-  label
-  .replace(old="\\n", new="\n")
-  .split("\n")
-  .map(line => line.to_owned())
-  .to_array()
+  @tokenizer.display_lines_with_first_escaped_newline(label).to_array()
 }
 
 ///|

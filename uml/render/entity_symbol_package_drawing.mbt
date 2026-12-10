@@ -88,10 +88,9 @@ fn append_symbol_package(
       "stack" => symbol_ctx.append_stack()
       "storage" => symbol_ctx.append_storage()
       "artifact" => symbol_ctx.append_artifact()
-      "card" => symbol_ctx.append_card()
+      "card" | "rectangle" => symbol_ctx.append_rectangle()
       "file" => symbol_ctx.append_file()
       "hexagon" => symbol_ctx.append_hexagon()
-      "rectangle" => symbol_ctx.append_rectangle()
       "action" => symbol_ctx.append_action()
       "process" => symbol_ctx.append_process()
       "component" =>
@@ -456,22 +455,6 @@ fn SymbolPackageContext::append_artifact(self : SymbolPackageContext) -> Unit {
       x: x_symbol + 6,
       y: y_symbol + 6,
     }),
-  )
-  self.append_centered_label(2.0, 2.0)
-}
-
-///|
-fn SymbolPackageContext::append_card(self : SymbolPackageContext) -> Unit {
-  self.output
-  .with_style({ ..self.stroke_attributes, fill: None, })
-  .draw(
-    Rectangle(
-      origin={ x: self.x, y: self.y, },
-      width=self.width,
-      height=self.height,
-      rx=Some(2.5),
-      ry=Some(2.5),
-    ),
   )
   self.append_centered_label(2.0, 2.0)
 }

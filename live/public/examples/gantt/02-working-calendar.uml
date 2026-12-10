@@ -1,0 +1,10 @@
+@startproject
+Project starts 2026-05-08
+saturday are closed
+sunday are closed
+2026-05-09 is opened
+2026-05-11 to 2026-05-12 are closed
+[Prepare release] as [prepare] lasts 3 days
+[Verify] starts at [prepare]'s end and lasts 2 days
+[Release] happens at [Verify]'s end
+@endproject

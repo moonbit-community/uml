@@ -10,6 +10,12 @@ pub fn normalize_label(value : String) -> String? {
 }
 
 ///|
+/// Preserve the remaining escapes after the first escaped newline.
+pub fn display_lines_with_first_escaped_newline(value : String) -> Iter[String] {
+  value.replace(old="\\n", new="\n").split("\n").map(StringView::to_owned)
+}
+
+///|
 /// Normalize a PlantUML stereotype token.
 pub fn normalize_stereotype(value : String) -> String? {
   let value = value.trim().to_owned()

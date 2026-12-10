@@ -289,32 +289,32 @@ pub fn parse(source : String) -> Document raise {
     _ if is_mindmap_source(source) =>
       { diagram: Mindmap(@parser.parse_mindmap(source)), }
     _ if is_wbs_source(source) => { diagram: Wbs(@parser.parse_wbs(source)), }
-    _ if is_timing_source(source) =>
-      { diagram: Timing(@parser.parse_timing(source)), }
-    _ if try_parse_sequence(source) is Some(diagram) =>
-      { diagram: Sequence(diagram), }
-    _ if meaningful_source_lines(source).any(is_mixing_directive) =>
-      {
-        diagram: Entity(
-          @parser.parse_entity(source, family=@entity.ClassDiagram),
-        ),
-      }
-    _ if @parser.is_legacy_activity(meaningful_source_lines(source).join("\n")) =>
-      { diagram: LegacyActivity(@parser.parse_legacy_activity(source)), } catch {
+    _ => { diagram: parse_uml_syntax(source), }
+  }
+}
+
+///|
+fn parse_uml_syntax(source : String) -> Diagram raise {
+  let lines = meaningful_source_lines(source)
+  match () {
+    _ if has_timing_lines(lines) => Timing(@parser.parse_timing(source))
+    _ if try_parse_sequence(source) is Some(diagram) => Sequence(diagram)
+    _ if lines.any(is_mixing_directive) =>
+      Entity(@parser.parse_entity(source, family=@entity.ClassDiagram))
+    _ if lines.any(line => @parser.is_legacy_activity_line(line[:])) =>
+      LegacyActivity(@parser.parse_legacy_activity(source)) catch {
         error => {
-          guard is_state_source(source) else { raise error }
-          { diagram: State(@parser.parse_state(source)), }
+          guard has_state_lines(lines) else { raise error }
+          State(@parser.parse_state(source))
         }
       }
-    _ if is_activity_source(source) =>
-      { diagram: Activity(@parser.parse_activity(source)), }
-    _ if is_state_source(source) =>
-      { diagram: State(@parser.parse_state(source)), }
-    _ if entity_family_from_lines(meaningful_source_lines(source))
-      is Some(family) =>
-      { diagram: Entity(@parser.parse_entity(source, family~)), }
-    _ if has_sequence_commands(source) =>
-      { diagram: Sequence(@parser.parse_sequence(source)), }
+    _ if has_start_marker(source, "@startactivity") || has_activity_lines(lines) =>
+      Activity(@parser.parse_activity(source))
+    _ if has_state_lines(lines) => State(@parser.parse_state(source))
+    _ if entity_family_from_lines(lines) is Some(family) =>
+      Entity(@parser.parse_entity(source, family~))
+    _ if has_sequence_commands(lines) =>
+      Sequence(@parser.parse_sequence(source))
     _ => raise @tokenizer.SyntaxError(1, "unknown diagram")
   }
 }

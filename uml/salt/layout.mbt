@@ -44,6 +44,150 @@ priv struct ElementLayout {
 priv enum Drawing {
   Leaf(Widget)
   Group(GridLayout)
+  TreeGroup(TreeLayout)
+  MenuBar(Array[MenuItemLayout])
+  TabBar(Array[NavigationLabel], Bool)
+}
+
+///|
+const MENU_GAP : Double = 10.0
+
+///|
+const MENU_RULE_HEIGHT : Double = 5.0
+
+///|
+const TAB_INSET : Double = 2.0
+
+///|
+const TAB_TAIL : Double = 3.0
+
+///|
+const TAB_GAP : Double = 10.0
+
+///|
+const TREE_STEP : Double = 10.0
+
+///|
+const TREE_GUIDE_OFFSET : Double = 7.0
+
+///|
+const TREE_COLUMN_GAP : Double = 10.0
+
+///|
+priv struct TreeRowLayout {
+  label : String
+  inset : Double
+  parent : Int32?
+  top : Double
+  height : Double
+  cells : Array[ElementLayout]
+}
+
+///|
+priv struct TreeLayout {
+  frame : Frame
+  size : Size
+  cols : Array[Double]
+  rows : Array[TreeRowLayout]
+}
+
+///|
+fn navigation_label(label : String) -> (String, Bool) {
+  if label.has_prefix("<b>") {
+    let end = if label.has_suffix("</b>") {
+      label.length() - 4
+    } else {
+      label.length()
+    }
+    (label[3:end].trim().to_owned(), true)
+  } else if label.length() >= 4 &&
+    label.has_prefix("**") &&
+    label.has_suffix("**") {
+    (label[2:label.length() - 2].trim().to_owned(), true)
+  } else {
+    (label, false)
+  }
+}
+
+///|
+priv struct NavigationLabel {
+  text : String
+  bold : Bool
+  size : Size
+  separator : Bool
+}
+
+///|
+priv struct MenuItemLayout {
+  label : NavigationLabel
+  entries : Array[NavigationLabel]
+}
+
+///|
+fn measure_navigation(
+  label : String,
+  font : @metrics.FontMetrics,
+  menu~ : Bool = false,
+) -> NavigationLabel {
+  let (text, bold) = navigation_label(label)
+  let separator = menu && label == "-"
+  let size = if separator {
+    { width: MENU_GAP, height: MENU_RULE_HEIGHT, }
+  } else {
+    text_size(text, if bold { font.with_face(700, Normal) } else { font })
+  }
+  { text, bold, size, separator, }
+}
+
+///|
+fn measure_tree(tree : Tree, fonts : SaltFonts) -> TreeLayout {
+  let gutter = if tree.rows.iter().any(row => row.depth > 0) {
+    TREE_GUIDE_OFFSET
+  } else {
+    0.0
+  }
+  let count = tree.rows.fold(init=0, (max_cells, row) => {
+    max_cells.max(row.cells.length())
+  })
+  let widths = Array::make(count, 0.0)
+  let rows : Array[TreeRowLayout] = []
+  let ancestors : Array[Int32] = []
+  let mut label_width = 0.0
+  let mut top = 0.0
+  for index, row in tree.rows {
+    let label = text_size(row.label, fonts.body)
+    let inset = gutter + row.depth.to_double() * TREE_STEP
+    label_width = label_width.max(inset + label.width)
+    let cells = row.cells.map(widget => measure_widget(widget, fonts))
+    let mut height = label.height
+    for i, cell in cells {
+      widths[i] = widths[i].max(cell.size.width)
+      height = height.max(cell.size.height)
+    }
+    while ancestors.last() is Some(prior) && tree.rows[prior].depth >= row.depth {
+      ignore(ancestors.pop())
+    }
+    rows.push({
+      label: row.label,
+      inset,
+      parent: ancestors.last(),
+      top,
+      height,
+      cells,
+    })
+    ancestors.push(index)
+    top += height
+  }
+  let cols = [0.0, label_width + TREE_COLUMN_GAP / 2.0]
+  for width in widths {
+    cols.push(cols.last().unwrap() + width + TREE_COLUMN_GAP)
+  }
+  {
+    frame: tree.frame,
+    size: { width: cols.last().unwrap(), height: top, },
+    cols,
+    rows,
+  }
 }
 
 ///|
@@ -67,11 +211,10 @@ priv struct GridLayout {
 
 ///|
 fn text_size(text : String, font : @metrics.FontMetrics) -> Size {
-  let widths = text.replace(old="\\n", new="\n").split("\n")
   let mut width = 0.0
   let mut height = 0.0
-  for line in widths {
-    width = width.max(font.measure(line.to_owned()).width.to_double())
+  for line in @tokenizer.display_lines_with_first_escaped_newline(text) {
+    width = width.max(font.measure(line).width.to_double())
     height += font.line_height.to_double()
   }
   { width, height, }
@@ -92,7 +235,43 @@ fn measure_widget(widget : Widget, fonts : SaltFonts) -> ElementLayout {
     let layout = measure_grid(grid, fonts)
     return { size: layout.size, drawing: Group(layout), }
   }
+  if widget is Tree(tree) {
+    let layout = measure_tree(tree, fonts)
+    return { size: layout.size, drawing: TreeGroup(layout), }
+  }
   let font = fonts.body
+  if widget is Menu(items) {
+    let items : Array[MenuItemLayout] = items.map(item => {
+      let label = measure_navigation(item.label, font, menu=true)
+      let entries = item.entries.map(entry => {
+        measure_navigation(entry, font, menu=true)
+      })
+      { label, entries, }
+    })
+    let mut width = 0.0
+    let mut height = 0.0
+    for item in items {
+      width += item.label.size.width + MENU_GAP
+      height = height.max(item.label.size.height)
+    }
+    return { size: { width, height, }, drawing: MenuBar(items), }
+  }
+  if widget is Tabs(labels, vertical) {
+    let labels = labels.map(label => measure_navigation(label, font))
+    let mut width = 0.0
+    let mut height = 0.0
+    for label in labels {
+      let size = label.size
+      if vertical {
+        width = width.max(size.width)
+        height += size.height + TAB_INSET + TAB_TAIL + TAB_GAP
+      } else {
+        width += size.width + TAB_INSET + TAB_TAIL + TAB_GAP
+        height = height.max(size.height)
+      }
+    }
+    return { size: { width, height, }, drawing: TabBar(labels, vertical), }
+  }
   let size : Size = match widget {
     Label(text) => text_size(text, font)
     Button(text) => {
@@ -123,7 +302,8 @@ fn measure_widget(widget : Widget, fonts : SaltFonts) -> ElementLayout {
     }
     Separator(_) => { width: 10.0, height: 6.0, }
     Spacer => text_size(".", font)
-    Nested(_) => abort("nested Salt grid was not measured")
+    Nested(_) | Tree(_) | Menu(_) | Tabs(_, _) =>
+      abort("Salt layout was not measured")
   }
   { size, drawing: Leaf(widget), }
 }

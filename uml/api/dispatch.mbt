@@ -200,7 +200,12 @@ fn is_class_declaration(line : String) -> Bool {
 /// PlantUML's description factory wins for a bare `frame X`, while a frame
 /// wrapping `state` declarations stays a state diagram.
 pub fn is_state_source(input : String) -> Bool {
-  for line in meaningful_source_lines(input) {
+  has_state_lines(meaningful_source_lines(input))
+}
+
+///|
+fn has_state_lines(lines : Array[String]) -> Bool {
+  for line in lines {
     let lower = line.to_lower()
     if lower.has_prefix("state ") ||
       state_start_markers.any(marker => {
@@ -238,8 +243,7 @@ fn try_parse_sequence(input : String) -> @seq.SequenceDiagram? {
 }
 
 ///|
-fn has_sequence_commands(input : String) -> Bool {
-  let lines = meaningful_source_lines(input)
+fn has_sequence_commands(lines : Array[String]) -> Bool {
   !lines.any(has_component_declaration) &&
   !lines.any(has_usecase_declaration) &&
   !lines.any(line => {
@@ -403,26 +407,29 @@ fn parse_text_tool(source : String) -> Diagram? raise @tokenizer.ParseError {
   let lines = source.split("\n").to_array()
   for index, raw in lines {
     let header = raw.trim()
-    guard header.to_lower().has_prefix("@start") else { continue }
+    let start_prefix = "@start"
+    guard header.to_lower().has_prefix(start_prefix) else { continue }
     let cursor = @tokenizer.Cursor::new(header.to_owned())
     let marker = cursor.take_while(c => !c.is_whitespace()).to_lower()
-    let suffix = match marker {
-      "@startfiles" => "files"
-      "@startebnf" => "ebnf"
-      "@startregex" => "regex"
-      "@startgit" => "git"
-      "@startditaa" => "ditaa"
-      "@startnwdiag" => "nwdiag"
-      "@startpacketdiag" => "packetdiag"
-      "@startboard" => "board"
-      "@startflow" => "flow"
-      "@starthcl" => "hcl"
-      "@startchart" => "chart"
-      "@startsalt" => "salt"
-      "@startwire" => "wire"
-      "@startchen" => "chen"
-      "@startgantt" => "gantt"
-      "@startbpm" => "bpm"
+    let suffix = marker[start_prefix.length():].to_owned()
+    let parse_body : (Array[String], String) -> Diagram raise @tokenizer.ParseError = match
+      suffix {
+      "files" => (body, _) => Files(@files.parse(body))
+      "ebnf" => (body, _) => Ebnf(@railroad.parse_ebnf(body))
+      "regex" => (body, _) => Regex(@railroad.parse_regex(body))
+      "git" => (body, _) => Git(@gitdiagram.parse(body))
+      "ditaa" => (body, options) => Ditaa(@ditaa.parse(body, options))
+      "nwdiag" => (body, _) => Nwdiag(@nwdiag.parse(body))
+      "packetdiag" => (body, _) => Packet(@packet.parse(body))
+      "board" => (body, _) => Board(@board.parse(body))
+      "flow" => (body, _) => Flow(@flowdiagram.parse(body))
+      "hcl" => (body, _) => Hcl(@parser.parse_structured_hcl(body.join("\n")))
+      "chart" => (body, _) => Chart(@chart.parse(body))
+      "salt" => (body, _) => Salt(@salt.parse(body))
+      "wire" => (body, _) => Wire(@wire.parse(body))
+      "chen" => (body, _) => Chen(@chen.parse(body))
+      "gantt" | "project" => (body, _) => Gantt(@gantt.parse(body))
+      "bpm" => (body, _) => Bpm(@bpm.parse(body))
       _ => return None
     }
     let options = cursor.take_rest_trimmed()
@@ -437,26 +444,7 @@ fn parse_text_tool(source : String) -> Diagram? raise @tokenizer.ParseError {
       // Git and Ditaa use the body's original grid columns.
       body.push(line.trim_end(chars="\r").to_owned())
     }
-    let diagram : Diagram = try {
-      match suffix {
-        "files" => Files(@files.parse(body))
-        "ebnf" => Ebnf(@railroad.parse_ebnf(body))
-        "regex" => Regex(@railroad.parse_regex(body))
-        "git" => Git(@gitdiagram.parse(body))
-        "nwdiag" => Nwdiag(@nwdiag.parse(body))
-        "packetdiag" => Packet(@packet.parse(body))
-        "board" => Board(@board.parse(body))
-        "flow" => Flow(@flowdiagram.parse(body))
-        "hcl" => Hcl(@parser.parse_structured_hcl(body.join("\n")))
-        "chart" => Chart(@chart.parse(body))
-        "salt" => Salt(@salt.parse(body))
-        "wire" => Wire(@wire.parse(body))
-        "chen" => Chen(@chen.parse(body))
-        "gantt" => Gantt(@gantt.parse(body))
-        "bpm" => Bpm(@bpm.parse(body))
-        _ => Ditaa(@ditaa.parse(body, options))
-      }
-    } catch {
+    let diagram = parse_body(body, options) catch {
       @tokenizer.SyntaxError(line, message) =>
         raise @tokenizer.SyntaxError(index + 1 + line, message)
     }
@@ -468,7 +456,11 @@ fn parse_text_tool(source : String) -> Diagram? raise @tokenizer.ParseError {
 ///|
 /// Timing declarations select the dedicated player grammar before message arrows.
 pub fn is_timing_source(input : String) -> Bool {
-  let lines = meaningful_source_lines(input)
+  has_timing_lines(meaningful_source_lines(input))
+}
+
+///|
+fn has_timing_lines(lines : Array[String]) -> Bool {
   lines.any(line => {
     let line = line.to_lower()
     let compact_rectangle = line.has_prefix("compact rectangle ")
@@ -532,10 +524,12 @@ pub fn is_wbs_source(input : String) -> Bool {
 ///|
 /// Returns whether the source selects PlantUML's activity-diagram parser.
 pub fn is_activity_source(input : String) -> Bool {
-  let lines = meaningful_source_lines(input)
-  input
-  .split("\n")
-  .any(line => line.trim().equal_ignore_ascii_case("@startactivity")) ||
+  has_start_marker(input, "@startactivity") ||
+  has_activity_lines(meaningful_source_lines(input))
+}
+
+///|
+fn has_activity_lines(lines : Array[String]) -> Bool {
   lines.any(line => {
     let lower = line.to_lower()
     activity_commands.contains(lower) ||

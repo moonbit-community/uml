@@ -1,0 +1,14 @@
+@startsalt
+{
+  {* File | Edit | View
+     File | New project | - | Export
+  }
+  {/ <b>Project | Settings | Help }
+  {T#
+    Workspace | Owner | Status
+    + Website | Design | [X] Ready
+    ++ Assets | Media | (X) Public
+    + API | Engineering | [ ] Ready
+  }
+}
+@endsalt

@@ -193,13 +193,18 @@ pub fn Cursor::diagnostic(self : Cursor, message : String) -> ParseDiagnostic {
 }
 
 ///|
+/// Creates a syntax error at the current cursor position.
+pub fn Cursor::parse_error(self : Cursor, message : String) -> ParseError {
+  SyntaxError(self.diagnostic(message).line_number(), message)
+}
+
+///|
 /// Raises a shared PlantUML parse error at the current cursor position.
 pub fn Cursor::raise_parse_error(
   self : Cursor,
   message : String,
 ) -> Unit raise ParseError {
-  let diagnostic = self.diagnostic(message)
-  raise SyntaxError(diagnostic.line_number(), diagnostic.message)
+  raise self.parse_error(message)
 }
 
 ///|

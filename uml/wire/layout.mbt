@@ -38,11 +38,7 @@ fn Point::translated(self : Point, x : Double, y : Double) -> Point {
 
 ///|
 fn print_lines(text : String) -> Array[String] {
-  text
-  .replace(old="\\n", new="\n")
-  .split("\n")
-  .map(StringView::to_owned)
-  .to_array()
+  @tokenizer.display_lines_with_first_escaped_newline(text).to_array()
 }
 
 ///|

@@ -1,0 +1,20 @@
+@startchen
+entity "Person" as PERSON {
+  PersonId <<key>>
+}
+entity Staff {
+}
+entity Student {
+}
+entity Member {
+}
+entity Department {
+}
+entity Sponsor {
+}
+
+PERSON =>= d { Staff, Student }
+Staff -<- Member
+Member ->- o { Student, Staff }
+Sponsor ->- U { PERSON, Department } #AliceBlue;line:SteelBlue
+@endchen

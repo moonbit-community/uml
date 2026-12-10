@@ -19,6 +19,28 @@ priv enum Widget {
   Separator(Char)
   Spacer
   Nested(Grid)
+  Menu(Array[MenuItem])
+  Tabs(Array[String], Bool)
+  Tree(Tree)
+}
+
+///|
+priv struct MenuItem {
+  label : String
+  entries : Array[String]
+}
+
+///|
+priv struct TreeRow {
+  label : String
+  depth : Int32
+  cells : Array[Widget]
+}
+
+///|
+priv struct Tree {
+  frame : Frame
+  rows : Array[TreeRow]
 }
 
 ///|
@@ -36,12 +58,14 @@ priv struct Grid {
 
 ///|
 pub struct SaltDiagram {
-  priv root : Grid
+  priv root : Widget
 }
 
 ///|
 priv enum Token {
   Open(Frame)
+  OpenMenu
+  OpenTabs
   Close
   Text(String)
   NewRow
@@ -82,11 +106,24 @@ fn tokenize(lines : Array[String]) -> Array[(Token, Int32)] {
           buffer = StringBuilder()
           match char {
             '{' => {
-              let mode = frame(cursor.peek())
-              if !(mode is Bare) {
-                ignore(cursor.advance())
+              let opening = match cursor.peek() {
+                Some('*') => {
+                  ignore(cursor.advance())
+                  OpenMenu
+                }
+                Some('/') => {
+                  ignore(cursor.advance())
+                  OpenTabs
+                }
+                char => {
+                  let mode = frame(char)
+                  if !(mode is Bare) {
+                    ignore(cursor.advance())
+                  }
+                  Open(mode)
+                }
               }
-              tokens.push((Open(mode), line))
+              tokens.push((opening, line))
             }
             '}' => tokens.push((Close, line))
             _ => ()
@@ -171,6 +208,163 @@ fn Parser::skip_rows(self : Parser) -> Unit {
 }
 
 ///|
+fn Parser::navigation_rows(
+  self : Parser,
+) -> (Array[Array[(String, Int32)]], Bool) raise @tokenizer.ParseError {
+  let opening = self.peek().unwrap().1
+  self.index += 1
+  let rows : Array[Array[(String, Int32)]] = []
+  let mut row = []
+  let mut vertical = false
+  while self.peek() is Some((token, line)) {
+    self.index += 1
+    match token {
+      Text(value) => row.push((value, line))
+      NewRow =>
+        if !row.is_empty() {
+          rows.push(row)
+          row = []
+          vertical = true
+        }
+      Close => {
+        if !row.is_empty() {
+          rows.push(row)
+        }
+        return (rows, vertical)
+      }
+      _ =>
+        raise @tokenizer.SyntaxError(line, "expected a Salt menu or tab label")
+    }
+  }
+  raise @tokenizer.SyntaxError(opening, "unclosed Salt navigation block")
+}
+
+///|
+fn menu(
+  rows : Array[Array[(String, Int32)]],
+) -> Widget raise @tokenizer.ParseError {
+  guard rows is [headers, ..] else { return Menu([]) }
+  let items : Array[MenuItem] = headers.map(header => {
+    label: header.0,
+    entries: [],
+  })
+  for row in rows[1:] {
+    let (name, line) = row[0]
+    guard items.iter().find_first(item => item.label == name) is Some(item) else {
+      raise @tokenizer.SyntaxError(line, "unknown Salt menu: \{name}")
+    }
+    for entry in row[1:] {
+      item.entries.push(entry.0)
+    }
+  }
+  Menu(items)
+}
+
+///|
+fn tree_frame(value : String) -> Frame? {
+  if value == "T" {
+    return Some(Bare)
+  }
+  guard value.length() == 2 && value.has_prefix("T") else { return None }
+  let mode = frame(@tokenizer.Cursor::new(value[1:].to_owned()).peek())
+  if mode is Bare {
+    None
+  } else {
+    Some(mode)
+  }
+}
+
+///|
+fn Parser::tree(
+  self : Parser,
+  mode : Frame,
+  opening : Int32,
+  depth : Int32,
+) -> Tree raise @tokenizer.ParseError {
+  let rows = []
+  let mut current : TreeRow? = None
+  while self.peek() is Some((token, line)) {
+    match token {
+      Close | NewRow => {
+        self.index += 1
+        if current is Some(row) {
+          rows.push(row)
+          current = None
+        }
+        if token is Close {
+          return { frame: mode, rows, }
+        }
+      }
+      Text(value) => {
+        self.index += 1
+        if current is Some(row) {
+          row.cells.push(classify_widget(value))
+        } else {
+          let cursor = @tokenizer.Cursor::new(value)
+          let depth = cursor.skip_while(c => c == '+')
+          current = Some({
+            label: cursor.take_rest_trimmed(),
+            depth,
+            cells: [],
+          })
+        }
+      }
+      _ => {
+        guard current is Some(row) else {
+          raise @tokenizer.SyntaxError(
+            line, "expected a Salt tree label before other cells",
+          )
+        }
+        row.cells.push(self.element(depth + 1))
+      }
+    }
+  }
+  raise @tokenizer.SyntaxError(opening, "unclosed Salt tree table")
+}
+
+///|
+fn Parser::element(
+  self : Parser,
+  depth : Int32,
+) -> Widget raise @tokenizer.ParseError {
+  let line = self.peek().map_or(1, token => token.1)
+  guard depth < MAX_NESTING else {
+    raise @tokenizer.SyntaxError(line, "Salt grid is nested too deeply")
+  }
+  match self.peek() {
+    Some((OpenMenu, _)) => {
+      let (rows, _) = self.navigation_rows()
+      menu(rows)
+    }
+    Some((OpenTabs, _)) => {
+      let (rows, vertical) = self.navigation_rows()
+      let labels = []
+      for row in rows {
+        for (label, _) in row {
+          labels.push(label)
+        }
+      }
+      Tabs(labels, vertical)
+    }
+    Some((Open(Bare), _)) => {
+      let start = self.index
+      self.index += 1
+      self.skip_rows()
+      if self.peek() is Some((Text(value), _)) &&
+        tree_frame(value) is Some(mode) {
+        self.index += 1
+        Tree(self.tree(mode, line, depth))
+      } else {
+        self.index = start
+        Nested(self.grid(depth))
+      }
+    }
+    Some((Open(_), _)) => Nested(self.grid(depth))
+    _ => raise @tokenizer.SyntaxError(line, "expected '{' to start a Salt grid")
+  }
+}
+
+///|
 fn Parser::grid(
   self : Parser,
   depth : Int32,
@@ -197,7 +391,8 @@ fn Parser::grid(
   let mut row : Array[Cell] = []
   while self.peek() is Some((token, line)) {
     match token {
-      Open(_) => row.push({ widget: Nested(self.grid(depth + 1)), span: 1, })
+      Open(_) | OpenMenu | OpenTabs =>
+        row.push({ widget: self.element(depth + 1), span: 1, })
       Close => {
         self.index += 1
         if !row.is_empty() {
@@ -232,7 +427,7 @@ fn Parser::grid(
 pub fn parse(lines : Array[String]) -> SaltDiagram raise @tokenizer.ParseError {
   let parser : Parser = { tokens: tokenize(lines), index: 0, }
   parser.skip_rows()
-  let root = parser.grid(0)
+  let root = parser.element(0)
   parser.skip_rows()
   if parser.peek() is Some((_, line)) {
     raise @tokenizer.SyntaxError(line, "unexpected content after the Salt grid")

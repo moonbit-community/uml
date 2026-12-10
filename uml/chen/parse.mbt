@@ -3,6 +3,7 @@ priv enum Kind {
   Entity
   Relationship
   Attribute
+  Specialization
 }
 
 ///|
@@ -21,12 +22,26 @@ priv struct Item {
 }
 
 ///|
+priv enum MiddleMark {
+  Subset
+  Superset
+}
+
+///|
+const NEAR_RANK_GAP : Int32 = 1
+
+///|
+const FAR_RANK_GAP : Int32 = 2
+
+///|
 priv struct Association {
   source : Int32
   target : Int32
   label : String?
   total : Bool
   stroke : String?
+  middle : MiddleMark?
+  rank_gap : Int32
 }
 
 ///|
@@ -191,7 +206,154 @@ fn read_association(
   guard names.get(to) is Some(target) else {
     raise @tokenizer.SyntaxError(line, "unknown Chen endpoint \{to}")
   }
-  { source, target, label, total, stroke: colors.stroke, }
+  {
+    source,
+    target,
+    label,
+    total,
+    stroke: colors.stroke,
+    middle: None,
+    rank_gap: if label is Some(_) {
+      FAR_RANK_GAP
+    } else {
+      NEAR_RANK_GAP
+    },
+  }
+}
+
+///|
+fn specialization_endpoint(
+  names : Map[String, Int32],
+  name : String,
+  line : Int32,
+) -> Int32 raise @tokenizer.ParseError {
+  guard names.get(name) is Some(endpoint) else {
+    raise @tokenizer.SyntaxError(
+      line,
+      "unknown Chen specialization endpoint \{name}",
+    )
+  }
+  endpoint
+}
+
+///|
+fn read_specialization(
+  cursor : @tokenizer.Cursor,
+  names : Map[String, Int32],
+  items : Array[Item],
+  links : Array[Association],
+  line : Int32,
+) -> Bool raise @tokenizer.ParseError {
+  let start = cursor.offset()
+  let from = cursor.take_while(name_char)
+  cursor.skip_inline_spaces()
+  let total = cursor.consume('=')
+  guard (total || cursor.consume('-')) &&
+    cursor.peek() is Some('<' | '>' as direction) else {
+    ignore(cursor.restore(start))
+    return false
+  }
+  ignore(cursor.advance())
+  guard cursor.consume('-') || cursor.consume('=') else {
+    raise @tokenizer.SyntaxError(
+      line, "expected '-' or '=' after Chen specialization direction",
+    )
+  }
+  let source = specialization_endpoint(names, from, line)
+  cursor.skip_inline_spaces()
+  let name = cursor.take_while(name_char)
+  cursor.skip_inline_spaces()
+  if cursor.consume('{') {
+    guard direction == '>' && (name == "d" || name == "o" || name == "U") else {
+      raise @tokenizer.SyntaxError(
+        line, "expected d, o, or U after '>' in grouped Chen specialization",
+      )
+    }
+    let targets = []
+    while true {
+      cursor.skip_inline_spaces()
+      let target = cursor.take_while(name_char)
+      guard !target.is_empty() else {
+        raise @tokenizer.SyntaxError(
+          line, "expected a Chen specialization member",
+        )
+      }
+      targets.push(specialization_endpoint(names, target, line))
+      cursor.skip_inline_spaces()
+      if cursor.consume('}') {
+        break
+      }
+      guard cursor.consume(',') else {
+        raise @tokenizer.SyntaxError(
+          line, "expected ',' or '}' after Chen specialization member",
+        )
+      }
+    }
+    cursor.skip_inline_spaces()
+    let colors = read_colors(cursor, true, line)
+    cursor.skip_inline_spaces()
+    guard cursor.is_eof() else {
+      raise @tokenizer.SyntaxError(
+        line, "unexpected text after grouped Chen specialization",
+      )
+    }
+    let center = items.length()
+    items.push({
+      name: "\{from}/\{name}/\{center}",
+      label: name,
+      kind: Specialization,
+      decorations: [],
+      colors,
+    })
+    let union = name == "U"
+    links.push({
+      source,
+      target: center,
+      label: None,
+      total,
+      stroke: colors.stroke,
+      middle: if union {
+        Some(Superset)
+      } else {
+        None
+      },
+      rank_gap: NEAR_RANK_GAP,
+    })
+    for target in targets {
+      links.push({
+        source: center,
+        target,
+        label: None,
+        total: false,
+        stroke: colors.stroke,
+        middle: if union {
+          None
+        } else {
+          Some(Superset)
+        },
+        rank_gap: FAR_RANK_GAP,
+      })
+    }
+  } else {
+    let target = specialization_endpoint(names, name, line)
+    let colors = read_colors(cursor, false, line)
+    cursor.skip_inline_spaces()
+    guard cursor.is_eof() else {
+      raise @tokenizer.SyntaxError(
+        line, "unexpected text after Chen subclass link",
+      )
+    }
+    links.push({
+      source,
+      target,
+      label: None,
+      total,
+      stroke: colors.stroke,
+      middle: Some(if direction == '>' { Superset } else { Subset }),
+      rank_gap: FAR_RANK_GAP,
+    })
+  }
+  true
 }
 
 ///|
@@ -233,6 +395,8 @@ pub fn parse(lines : Array[String]) -> ChenDiagram raise @tokenizer.ParseError {
         label: None,
         total: false,
         stroke: item.colors.stroke,
+        middle: None,
+        rank_gap: NEAR_RANK_GAP,
       })
       if nested {
         owners.push((source, line))
@@ -269,7 +433,9 @@ pub fn parse(lines : Array[String]) -> ChenDiagram raise @tokenizer.ParseError {
       }
     } else {
       ignore(cursor.restore(0))
-      links.push(read_association(cursor, names, line))
+      if !read_specialization(cursor, names, items, links, line) {
+        links.push(read_association(cursor, names, line))
+      }
     }
   }
   if owners.last() is Some((_, line)) {

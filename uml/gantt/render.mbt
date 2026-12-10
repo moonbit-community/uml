@@ -26,6 +26,15 @@ const GANTT_FILL : String = "#E2E2F0"
 const GRID_COLOR : String = "#C0C0C0"
 
 ///|
+const CLOSED_BACKGROUND : String = "#F1E5E5"
+
+///|
+const CLOSED_INK : String = "#989898"
+
+///|
+const PAUSE_INSET : Double = 3.0
+
+///|
 const RULER_FONT_SIZE : Int32 = 10
 
 ///|
@@ -103,6 +112,7 @@ fn GanttDiagram::draw_ruler(
   small : @metrics.FontMetrics,
   month_font : @metrics.FontMetrics,
   ink : String,
+  closed_ink : String,
   footer~ : Bool = false,
 ) -> Unit {
   let month_height = month_font.line_height.to_double() + 2.0
@@ -113,6 +123,7 @@ fn GanttDiagram::draw_ruler(
   ])
   for day in self.origin..<self.end {
     let x = self.day_x(day, timeline_x) + DAY_WIDTH / 2.0
+    let day_ink = if self.calendar.is_open(day) { ink } else { closed_ink }
     if self.dated {
       let date = date_from_ordinal(day)
       gantt_text(
@@ -121,7 +132,7 @@ fn GanttDiagram::draw_ruler(
         x,
         day_base,
         small,
-        ink,
+        day_ink,
         centered=true,
       )
       gantt_text(
@@ -130,7 +141,7 @@ fn GanttDiagram::draw_ruler(
         x,
         day_base + day_height,
         small,
-        ink,
+        day_ink,
         centered=true,
       )
     } else {
@@ -140,7 +151,7 @@ fn GanttDiagram::draw_ruler(
         x,
         day_base,
         small,
-        ink,
+        day_ink,
         centered=true,
       )
     }
@@ -272,11 +283,11 @@ pub fn GanttDiagram::render_svg(
   }
   for index, task in self.tasks {
     let top = header + index.to_double() * row_height + TASK_INSET
-    let left = self.day_x(task.start, timeline_x) + TASK_INSET
-    let right = self.day_x(task.end, timeline_x) - TASK_INSET
+    let left = self.day_x(task.start(), timeline_x) + TASK_INSET
+    let right = self.day_x(task.work.last().unwrap().1, timeline_x) - TASK_INSET
     let label_width = task_font.measure(task.label).width.to_double()
     let label_x = if task.milestone {
-      self.day_x(task.start, timeline_x) +
+      self.day_x(task.start(), timeline_x) +
       DAY_WIDTH / 2.0 +
       MILESTONE_RADIUS +
       TASK_INSET
@@ -297,12 +308,38 @@ pub fn GanttDiagram::render_svg(
     "\{RULER_FONT_SIZE}px",
   )
   let writer = doc.writer()
-  let grid = if color_scheme.line == @style.ColorScheme::default().line {
-    GRID_COLOR
+  let default_paint = color_scheme.line == @style.ColorScheme::default().line
+  let grid = if default_paint { GRID_COLOR } else { color_scheme.line }
+  let closed_fill = if default_paint {
+    CLOSED_BACKGROUND
   } else {
-    color_scheme.line
+    color_scheme.note
   }
-  self.draw_ruler(writer, timeline_x, 0.0, small, month, color_scheme.text)
+  let closed_ink = if default_paint { CLOSED_INK } else { color_scheme.line }
+  for (from, to) in self.calendar.runs(self.origin, self.end, false) {
+    writer.empty("rect", attributes=[
+      ("class", "gantt-closed-days"),
+      ("data-start", self.day_label(from)),
+      ("data-end", self.day_label(to - 1)),
+      ("x", self.day_x(from, timeline_x).to_string()),
+      ("y", header.to_string()),
+      (
+        "width",
+        (self.day_x(to, timeline_x) - self.day_x(from, timeline_x)).to_string(),
+      ),
+      ("height", (last_row - header).to_string()),
+      ("fill", closed_fill),
+    ])
+  }
+  self.draw_ruler(
+    writer,
+    timeline_x,
+    0.0,
+    small,
+    month,
+    color_scheme.text,
+    closed_ink,
+  )
   for day in self.origin..<=self.end {
     let x = self.day_x(day, timeline_x)
     rule(writer, x, header, x, last_row, grid)
@@ -313,7 +350,7 @@ pub fn GanttDiagram::render_svg(
   for index, task in self.tasks {
     let row = geometry[index]
     if task.milestone {
-      let x = self.day_x(task.start, timeline_x) + DAY_WIDTH / 2.0
+      let x = self.day_x(task.start(), timeline_x) + DAY_WIDTH / 2.0
       let y = row.top + body / 2.0
       let r = MILESTONE_RADIUS
       writer.empty("polygon", attributes=[
@@ -327,17 +364,38 @@ pub fn GanttDiagram::render_svg(
       } else {
         color_scheme.node
       }
-      writer.empty("rect", attributes=[
-        ("class", "gantt-task"),
-        ("data-start", self.day_label(task.start)),
-        ("data-end", self.day_label(task.end - 1)),
-        ("x", row.left.to_string()),
-        ("y", row.top.to_string()),
-        ("width", (row.right - row.left).to_string()),
-        ("height", body.to_string()),
-        ("fill", fill),
-        ("stroke", color_scheme.line),
-      ])
+      let mut previous = None
+      for segment, (from, to) in task.work {
+        let left = self.day_x(from, timeline_x) +
+          (if segment == 0 { TASK_INSET } else { 0.0 })
+        let right = self.day_x(to, timeline_x) -
+          (if segment + 1 == task.work.length() { TASK_INSET } else { 0.0 })
+        if previous is Some(previous) && previous + 2.0 * PAUSE_INSET < left {
+          for y in [row.top, row.top + body] {
+            writer.empty("line", attributes=[
+              ("class", "gantt-task-pause"),
+              ("x1", (previous + PAUSE_INSET).to_string()),
+              ("x2", (left - PAUSE_INSET).to_string()),
+              ("y1", y.to_string()),
+              ("y2", y.to_string()),
+              ("stroke", color_scheme.line),
+              ("stroke-dasharray", "2 3"),
+            ])
+          }
+        }
+        writer.empty("rect", attributes=[
+          ("class", "gantt-task"),
+          ("data-start", self.day_label(from)),
+          ("data-end", self.day_label(to - 1)),
+          ("x", left.to_string()),
+          ("y", row.top.to_string()),
+          ("width", (right - left).to_string()),
+          ("height", body.to_string()),
+          ("fill", fill),
+          ("stroke", color_scheme.line),
+        ])
+        previous = Some(right)
+      }
     }
     gantt_text(
       writer,
@@ -356,6 +414,7 @@ pub fn GanttDiagram::render_svg(
       small,
       month,
       color_scheme.text,
+      closed_ink,
       footer=true,
     )
   }

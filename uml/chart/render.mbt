@@ -56,17 +56,56 @@ priv struct Plot {
   width : Double
   band : Double
   range : AxisRange
+  secondary_range : AxisRange?
+  x_range : AxisRange?
   categories : Array[String]
 }
 
 ///|
-fn Plot::y(self : Plot, value : Double) -> Double {
-  self.top + PLOT_HEIGHT * (1.0 - self.range.fraction(value))
+fn Plot::y(self : Plot, value : Double, secondary~ : Bool = false) -> Double {
+  let range = if secondary {
+    self.secondary_range.unwrap_or(self.range)
+  } else {
+    self.range
+  }
+  self.top + PLOT_HEIGHT * (1.0 - range.fraction(value))
 }
 
 ///|
 fn Plot::center(self : Plot, index : Int32) -> Double {
   self.left + (index.to_double() + 0.5) * self.band
+}
+
+///|
+fn Plot::sample_x(self : Plot, series : Series, index : Int32) -> Double {
+  if self.x_range is Some(range) {
+    let fraction = if series.x_values is Some(xs) {
+      range.fraction(xs[index])
+    } else if self.categories.length() <= 1 {
+      0.5
+    } else {
+      index.to_double() / (self.categories.length() - 1).to_double()
+    }
+    self.left + fraction * self.width
+  } else {
+    self.center(index)
+  }
+}
+
+///|
+fn Plot::sample_label(self : Plot, series : Series, index : Int32) -> String {
+  if series.x_values is Some(xs) {
+    xs[index].to_string()
+  } else if self.x_range is Some(range) {
+    let fraction = if self.categories.length() <= 1 {
+      0.5
+    } else {
+      index.to_double() / (self.categories.length() - 1).to_double()
+    }
+    range.at(fraction).to_string()
+  } else {
+    self.categories[index]
+  }
 }
 
 ///|
@@ -129,6 +168,89 @@ fn tick_label(value : Double) -> String {
 }
 
 ///|
+fn draw_y_axis(
+  writer : @svg.XmlWriter,
+  plot : Plot,
+  axis : ValueAxis,
+  range : AxisRange,
+  x : Double,
+  font : @metrics.FontMetrics,
+  scheme : @style.ColorScheme,
+  secondary~ : Bool,
+) -> Unit {
+  let bottom = plot.top + PLOT_HEIGHT
+  let direction = if secondary { 1.0 } else { -1.0 }
+  let ascent = font.ascent.to_double()
+  writer.open("g", attributes=[
+    (
+      "class",
+      if secondary {
+        "chart-secondary-axis"
+      } else {
+        "chart-primary-axis"
+      },
+    ),
+  ])
+  stroke(writer, "chart-axis", x, plot.top, x, bottom, scheme.line, AXIS_STROKE)
+  for i in 0..<=AXIS_INTERVALS {
+    let f = i.to_double() / AXIS_INTERVALS.to_double()
+    let y = bottom - f * PLOT_HEIGHT
+    stroke(
+      writer,
+      "chart-tick",
+      x,
+      y,
+      x + direction * TICK_SIZE,
+      y,
+      scheme.line,
+      AXIS_STROKE,
+    )
+    text(
+      writer,
+      tick_label(range.at(f)),
+      x + direction * 2.0 * TICK_SIZE,
+      y + ascent - font.line_height.to_double() / 2.0,
+      if secondary {
+        "start"
+      } else {
+        "end"
+      },
+      scheme.text,
+    )
+  }
+  if !axis.title.is_empty() {
+    let x = x + direction * AXIS_SPACE
+    let y = plot.top + PLOT_HEIGHT / 2.0
+    let angle = if secondary { 90 } else { -90 }
+    writer.open("g", attributes=[("transform", "rotate(\{angle} \{x} \{y})")])
+    text(writer, axis.title, x, y, "middle", scheme.text)
+    writer.close()
+  }
+  writer.close()
+}
+
+///|
+fn horizontal_ticks(range : AxisRange) -> Array[Double] {
+  let count = 2 * AXIS_INTERVALS
+  let step = (range.high - range.low) / count.to_double()
+  if step <= 0.0 || step.is_inf() {
+    return Array::makei(count + 1, i => {
+      range.at(i.to_double() / count.to_double())
+    })
+  }
+  let start = (range.low / step).floor() * step
+  let padding = step * 0.01
+  let ticks = []
+  for i in 0..<(count + 2) {
+    let value = start + i.to_double() * step
+    if value >= range.low - padding && value <= range.high + padding {
+      ticks.push(value)
+    }
+  }
+  ticks
+}
+
+///|
 fn draw_axes(
   writer : @svg.XmlWriter,
   plot : Plot,
@@ -143,38 +265,26 @@ fn draw_axes(
   } else {
     bottom
   }
+  let y_axis_x = if plot.x_range is Some(range) &&
+    range.low <= 0.0 &&
+    range.high >= 0.0 {
+    plot.left + range.fraction(0.0) * plot.width
+  } else {
+    plot.left
+  }
   let ascent = font.ascent.to_double()
-  stroke(
+  draw_y_axis(
     writer,
-    "chart-axis",
-    plot.left,
-    plot.top,
-    plot.left,
-    bottom,
-    scheme.line,
-    AXIS_STROKE,
+    plot,
+    chart.primary,
+    plot.range,
+    y_axis_x,
+    font,
+    scheme,
+    secondary=false,
   )
-  for i in 0..<=AXIS_INTERVALS {
-    let f = i.to_double() / AXIS_INTERVALS.to_double()
-    let y = bottom - f * PLOT_HEIGHT
-    stroke(
-      writer,
-      "chart-tick",
-      plot.left,
-      y,
-      plot.left - TICK_SIZE,
-      y,
-      scheme.line,
-      AXIS_STROKE,
-    )
-    text(
-      writer,
-      tick_label(plot.range.at(f)),
-      plot.left - 2.0 * TICK_SIZE,
-      y + ascent - font.line_height.to_double() / 2.0,
-      "end",
-      scheme.text,
-    )
+  if chart.secondary is Some(axis) && plot.secondary_range is Some(range) {
+    draw_y_axis(writer, plot, axis, range, right, font, scheme, secondary=true)
   }
   stroke(
     writer,
@@ -186,7 +296,7 @@ fn draw_axes(
     scheme.line,
     AXIS_STROKE,
   )
-  if chart.value_grid {
+  if chart.primary.grid || (chart.secondary is Some(axis) && axis.grid) {
     let steps = 2 * AXIS_INTERVALS
     for i in 0..<=steps {
       let y = plot.top + i.to_double() * PLOT_HEIGHT / steps.to_double()
@@ -202,8 +312,16 @@ fn draw_axes(
       )
     }
   }
-  for i, category in plot.categories {
-    let x = plot.center(i)
+  let ticks = if plot.x_range is Some(range) {
+    horizontal_ticks(range).map(value => {
+      (plot.left + range.fraction(value) * plot.width, tick_label(value))
+    })
+  } else {
+    Array::makei(plot.categories.length(), i => {
+      (plot.center(i), plot.categories[i])
+    })
+  }
+  for (x, category) in ticks {
     if chart.category_grid {
       stroke(
         writer,
@@ -245,20 +363,13 @@ fn draw_axes(
       scheme.text,
     )
   }
-  if !chart.value_title.is_empty() {
-    let x = plot.left - AXIS_SPACE
-    let y = plot.top + PLOT_HEIGHT / 2.0
-    writer.open("g", attributes=[("transform", "rotate(-90 \{x} \{y})")])
-    text(writer, chart.value_title, x, y, "middle", scheme.text)
-    writer.close()
-  }
 }
 
 ///|
 fn Series::paint(self : Series, scheme : @style.ColorScheme) -> String {
   @svg.svg_color(
     self.color,
-    if self.kind is Bar {
+    if self.kind is (Bar | Area) {
       scheme.node
     } else {
       scheme.line
@@ -267,58 +378,266 @@ fn Series::paint(self : Series, scheme : @style.ColorScheme) -> String {
 }
 
 ///|
+const MARKER_SIZE : Double = 8.0
+
+///|
+const VALUE_FONT_SIZE : String = "10"
+
+///|
+const VALUE_LABEL_GAP : Double = 8.0
+
+///|
+fn draw_value(
+  writer : @svg.XmlWriter,
+  value : Double,
+  x : Double,
+  y : Double,
+  color : String,
+) -> Unit {
+  writer.text("text", tick_label(value), attributes=[
+    ("class", "chart-value"),
+    ("x", x.to_string()),
+    ("y", y.to_string()),
+    ("text-anchor", "middle"),
+    ("font-size", VALUE_FONT_SIZE),
+    ("font-weight", "bold"),
+    ("fill", color),
+  ])
+}
+
+///|
+fn draw_marker(
+  writer : @svg.XmlWriter,
+  marker : Marker,
+  x : Double,
+  y : Double,
+  color : String,
+  class_name : String,
+) -> Unit {
+  let half = MARKER_SIZE / 2.0
+  let style = [("class", class_name), ("fill", color), ("stroke", color)]
+  match marker {
+    Circle =>
+      writer.empty(
+        "circle",
+        attributes=[
+          ..style,
+          ("cx", x.to_string()),
+          ("cy", y.to_string()),
+          ("r", half.to_string()),
+        ],
+      )
+    Square =>
+      writer.empty(
+        "rect",
+        attributes=[
+          ..style,
+          ("x", (x - half).to_string()),
+          ("y", (y - half).to_string()),
+          ("width", MARKER_SIZE.to_string()),
+          ("height", MARKER_SIZE.to_string()),
+        ],
+      )
+    Triangle =>
+      writer.empty(
+        "polygon",
+        attributes=[
+          ..style,
+          (
+            "points",
+            "\{x},\{y - half} \{x - half},\{y + half} \{x + half},\{y + half}",
+          ),
+        ],
+      )
+  }
+}
+
+///|
+fn draw_bars(
+  writer : @svg.XmlWriter,
+  plot : Plot,
+  bars : Array[Series],
+  stacked : Bool,
+  scheme : @style.ColorScheme,
+) -> Unit {
+  guard !bars.is_empty() else { return }
+  for i, category in plot.categories {
+    for j, span in bar_bands(bars, i, stacked) {
+      guard span is Some(span) else { continue }
+      let bar = bars[j]
+      let value = bar.values[i].unwrap()
+      let (slot, width) = if stacked {
+        bar_slot(plot.band, 0, 1)
+      } else {
+        bar_slot(plot.band, j, bars.length())
+      }
+      let x = plot.left + i.to_double() * plot.band + slot
+      let base = plot.y(span.base.unwrap())
+      let top = plot.y(span.top)
+      let height = (base - top).abs()
+      if height > 0.0 {
+        writer.open("g")
+        writer.text("title", "\{bar.name}, \{category}: \{value}")
+        writer.empty("rect", attributes=[
+          ("class", "chart-bar"),
+          ("x", x.to_string()),
+          ("y", top.min(base).to_string()),
+          ("width", width.to_string()),
+          ("height", height.to_string()),
+          ("fill", bar.paint(scheme)),
+          ("stroke", scheme.line),
+          ("stroke-width", AXIS_STROKE),
+        ])
+        writer.close()
+      }
+      if bar.labels {
+        let y = if value < 0.0 {
+          top + VALUE_LABEL_GAP
+        } else {
+          top - VALUE_LABEL_GAP
+        }
+        draw_value(writer, value, x + width / 2.0, y, scheme.text)
+      }
+    }
+  }
+}
+
+///|
+fn draw_area_run(
+  writer : @svg.XmlWriter,
+  edges : Array[(Double, Double, Double)],
+  series : Series,
+  color : String,
+) -> Unit {
+  guard !edges.is_empty() else { return }
+  let upper = edges.map(edge => "\{edge.0},\{edge.1}")
+  let lower = edges.rev().map(edge => "\{edge.0},\{edge.2}")
+  let outline = upper.join(" ")
+  writer.open("g")
+  writer.text("title", series.name)
+  writer.empty("polygon", attributes=[
+    ("class", "chart-area"),
+    ("points", outline + " " + lower.join(" ")),
+    ("fill", color),
+    ("stroke", color),
+  ])
+  writer.empty("polyline", attributes=[
+    ("class", "chart-area-top"),
+    ("points", outline),
+    ("fill", "none"),
+    ("stroke", color),
+    ("stroke-width", LINE_STROKE),
+  ])
+  writer.close()
+}
+
+///|
+fn draw_areas(
+  writer : @svg.XmlWriter,
+  plot : Plot,
+  chart : ChartDiagram,
+  areas : Array[(Series, Array[Band?])],
+  scheme : @style.ColorScheme,
+) -> Unit {
+  for (series, bands) in areas {
+    let secondary = chart.uses_secondary(series)
+    let range = if secondary {
+      plot.secondary_range.unwrap()
+    } else {
+      plot.range
+    }
+    let color = series.paint(scheme)
+    let run : Array[(Double, Double, Double)] = []
+    for i, span in bands {
+      if span is Some(band) {
+        run.push(
+          (
+            plot.sample_x(series, i),
+            plot.y(band.top, secondary~),
+            plot.y(band.base.unwrap_or(range.low), secondary~),
+          ),
+        )
+      } else {
+        draw_area_run(writer, run, series, color)
+        run.clear()
+      }
+    }
+    draw_area_run(writer, run, series, color)
+    if series.labels {
+      for i, span in bands {
+        if span is Some(band) {
+          draw_value(
+            writer,
+            series.values[i].unwrap(),
+            plot.sample_x(series, i),
+            plot.y(band.top, secondary~) - VALUE_LABEL_GAP,
+            scheme.text,
+          )
+        }
+      }
+    }
+  }
+}
+
+///|
 fn draw_series(
   writer : @svg.XmlWriter,
   plot : Plot,
-  series : Array[Series],
+  chart : ChartDiagram,
+  data : PlotData,
   scheme : @style.ColorScheme,
 ) -> Unit {
-  let bars = series.filter(s => s.kind is Bar)
-  let baseline = plot.y(0.0)
-  for i, category in plot.categories {
-    for j, bar in bars {
-      guard bar.values.get(i) is Some(Some(value)) else { continue }
-      let (slot, width) = bar_slot(plot.band, j, bars.length())
-      let y = plot.y(value)
-      let height = (baseline - y).abs()
-      guard height > 0.0 else { continue }
-      writer.open("g")
-      writer.text("title", "\{bar.name}, \{category}: \{value}")
-      writer.empty("rect", attributes=[
-        ("class", "chart-bar"),
-        ("x", (plot.left + i.to_double() * plot.band + slot).to_string()),
-        ("y", y.min(baseline).to_string()),
-        ("width", width.to_string()),
-        ("height", height.to_string()),
-        ("fill", bar.paint(scheme)),
-        ("stroke", scheme.line),
-        ("stroke-width", AXIS_STROKE),
-      ])
-      writer.close()
+  draw_bars(writer, plot, data.bars, chart.stacked, scheme)
+  for series in chart.series {
+    let secondary = chart.uses_secondary(series)
+    let color = series.paint(scheme)
+    match series.kind {
+      Line =>
+        for
+          (from, before, to, after) in series.segments(plot.categories.length()) {
+          writer.open("g")
+          writer.text(
+            "title",
+            "\{series.name}: \{plot.sample_label(series, from)} \{before} → \{plot.sample_label(series, to)} \{after}",
+          )
+          stroke(
+            writer,
+            "chart-line",
+            plot.sample_x(series, from),
+            plot.y(before, secondary~),
+            plot.sample_x(series, to),
+            plot.y(after, secondary~),
+            color,
+            LINE_STROKE,
+          )
+          writer.close()
+        }
+      Scatter =>
+        for i in 0..<plot.categories.length().min(series.values.length()) {
+          guard series.values[i] is Some(value) else { continue }
+          let x = plot.sample_x(series, i)
+          let y = plot.y(value, secondary~)
+          writer.open("g")
+          writer.text(
+            "title",
+            "\{series.name}, \{plot.sample_label(series, i)}: \{value}",
+          )
+          draw_marker(writer, series.marker, x, y, color, "chart-scatter")
+          writer.close()
+          if series.labels {
+            draw_value(
+              writer,
+              value,
+              x,
+              y - MARKER_SIZE / 2.0 - VALUE_LABEL_GAP,
+              scheme.text,
+            )
+          }
+        }
+      _ => ()
     }
   }
-  for line in series {
-    guard line.kind is Line else { continue }
-    let color = line.paint(scheme)
-    for (from, before, to, after) in line.segments(plot.categories.length()) {
-      writer.open("g")
-      writer.text(
-        "title",
-        "\{line.name}: \{plot.categories[from]} \{before} → \{plot.categories[to]} \{after}",
-      )
-      stroke(
-        writer,
-        "chart-line",
-        plot.center(from),
-        plot.y(before),
-        plot.center(to),
-        plot.y(after),
-        color,
-        LINE_STROKE,
-      )
-      writer.close()
-    }
-  }
+  draw_areas(writer, plot, chart, data.areas, scheme)
 }
 
 ///|
@@ -333,7 +652,11 @@ fn draw_legend(
 ) -> Unit {
   let mut x = match position {
     Left => FRAME_MARGIN + MARGIN
-    Right => plot.left + plot.width + LEGEND_MARGIN
+    Right =>
+      plot.left +
+      plot.width +
+      LEGEND_MARGIN +
+      (if plot.secondary_range is Some(_) { AXIS_SPACE } else { 0.0 })
     Top | Bottom => plot.left
   }
   let mut y = match position {
@@ -344,7 +667,7 @@ fn draw_legend(
   writer.open("g", attributes=[("class", "chart-legend")])
   for series in chart.series {
     let paint = series.paint(scheme)
-    if series.kind is Bar {
+    if series.kind is (Bar | Area) {
       writer.empty("rect", attributes=[
         ("x", x.to_string()),
         ("y", y.to_string()),
@@ -353,6 +676,15 @@ fn draw_legend(
         ("fill", paint),
         ("stroke", paint),
       ])
+    } else if series.kind is Scatter {
+      draw_marker(
+        writer,
+        series.marker,
+        x + LEGEND_SYMBOL / 2.0,
+        y + LEGEND_SYMBOL / 2.0,
+        paint,
+        "chart-key-scatter",
+      )
     } else {
       let center = y + LEGEND_SYMBOL / 2.0
       stroke(
@@ -398,7 +730,8 @@ pub fn ChartDiagram::render_svg(
     font_size=CHART_FONT_SIZE,
     line_height=CHART_FONT_SIZE,
   )
-  let categories = self.category_names()
+  let data = self.plot_data()
+  let categories = data.categories
   let legend = if self.series.is_empty() { None } else { self.legend }
   let legend_width = self.series
     .fold(init=0, (max_width, series) => {
@@ -414,9 +747,12 @@ pub fn ChartDiagram::render_svg(
   } else {
     font.line_height.to_double() + MARGIN
   }
-  let plot_width = PLOT_MIN_WIDTH.max(
-    categories.length().to_double() * CATEGORY_WIDTH,
-  )
+  let x_range = self.horizontal_range()
+  let plot_width = if x_range is Some(_) {
+    PLOT_MIN_WIDTH
+  } else {
+    PLOT_MIN_WIDTH.max(categories.length().to_double() * CATEGORY_WIDTH)
+  }
   let plot : Plot = {
     left: FRAME_MARGIN +
     MARGIN +
@@ -429,10 +765,15 @@ pub fn ChartDiagram::render_svg(
     (if legend is Some(Top) { legend_height } else { 0.0 }),
     width: plot_width,
     band: plot_width / categories.length().max(1).to_double(),
-    range: self.axis_range(),
+    range: self.axis_range(data),
+    secondary_range: self.secondary.map(_ => {
+      self.axis_range(data, secondary=true)
+    }),
+    x_range,
     categories,
   }
-  let extra_x = if legend is Some(Right) { legend_width } else { 0.0 }
+  let extra_x = (if legend is Some(Right) { legend_width } else { 0.0 }) +
+    (if self.secondary is Some(_) { AXIS_SPACE } else { 0.0 })
   let extra_y = (if legend is Some(Bottom) { legend_height } else { 0.0 }) +
     (if self.category_title.is_empty() { 0.0 } else { MARGIN })
   let width = plot.left + plot.width + MARGIN + FRAME_MARGIN + extra_x
@@ -462,7 +803,7 @@ pub fn ChartDiagram::render_svg(
     )
   }
   draw_axes(writer, plot, self, font, color_scheme)
-  draw_series(writer, plot, self.series, color_scheme)
+  draw_series(writer, plot, self, data, color_scheme)
   if legend is Some(position) {
     draw_legend(writer, self, position, plot, font, color_scheme, header)
   }

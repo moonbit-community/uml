@@ -125,19 +125,24 @@
     "01-request-flow.uml"
   ],
   "chart": [
-    "01-quarterly-delivery.uml"
+    "01-quarterly-delivery.uml",
+    "02-area-scatter.uml",
+    "03-stacked-dual-axis.uml"
   ],
   "salt": [
-    "01-settings.uml"
+    "01-settings.uml",
+    "02-navigation-tree.uml"
   ],
   "wire": [
     "01-components.uml"
   ],
   "chen": [
-    "01-enrollment.uml"
+    "01-enrollment.uml",
+    "02-specialization.uml"
   ],
   "gantt": [
-    "01-delivery-plan.uml"
+    "01-delivery-plan.uml",
+    "02-working-calendar.uml"
   ],
   "bpm": [
     "01-approval.uml"

@@ -2,24 +2,13 @@
 /// FtileRepeat.getLeft/getRight align both diamonds with the body's flow axis;
 /// calculateDimensionInternal reserves the return corridor on the right.
 fn repeat_columns(
-  text_context : @style.RenderContext,
-  entry : Int32,
-  body : Array[Tile],
-  exit : Int32,
+  measured : LoopMeasure,
+  incoming_label : String?,
   retry_label : String?,
   exit_label : String?,
-  nodes : Array[@flow.ActivityNode],
-  metrics : @metrics.FontMetrics,
   small_metrics : @metrics.FontMetrics,
 ) -> (Double, Double) {
-  let entry_size = nodes[entry].size(text_context, metrics, small_metrics)
-  let exit_size = nodes[exit].size(text_context, metrics, small_metrics)
-  let body_size = measure_sequence(
-    text_context, body, nodes, metrics, small_metrics,
-  )
-  let body_axis = sequence_axis(
-    text_context, body, nodes, metrics, small_metrics,
-  )
+  let { entry: entry_size, exit: exit_size, body: body_size, body_axis, } = measured
   let axis = body_axis.max(entry_size.width / 2).max(exit_size.width / 2)
   let label_width = retry_label.map_or(0.0, label => {
     activity_measure(small_metrics, label).width
@@ -27,7 +16,7 @@ fn repeat_columns(
   let down_width = exit_label.map_or(0.0, label => {
     EDGE_LABEL_OFFSET + activity_measure(small_metrics, label).width
   })
-  let incoming_width = sequence_incoming_label(body, nodes).map_or(0.0, label => {
+  let incoming_width = incoming_label.map_or(0.0, label => {
     EDGE_LABEL_OFFSET + activity_measure(small_metrics, label).width
   })
   let right = (body_size.width - body_axis)

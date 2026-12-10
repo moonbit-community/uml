@@ -55,13 +55,13 @@ TOML and MBTI are supported by this project and are not PlantUML diagram types.
 | DOT | supported |
 | IE entity-relationship | `entity` declarations and crow's-foot relations supported via class grammar |
 | BPM (`@startbpm`) | actions, branches, and named gateways; not full BPMN |
-| Gantt | dated tasks, dependencies, milestones, and a daily ruler |
+| Gantt (`@startgantt`, `@startproject`) | dated tasks, dependencies, milestones, a daily ruler, and work calendars |
 | Nwdiag (`@startnwdiag`) | network rows, shared hosts, and addresses |
-| Salt | grid wireframes with common form controls |
+| Salt | grid wireframes, form controls, menus, tabs, and tree tables |
 | Wire | nested components, connectors, ports, and buses |
 | Packet | bit ranges, wrapping, and bidirectional scales |
-| Chart | single-axis categorical bars and lines |
-| Chen entity-relationship (`@startchen`) | entities, relationships, attributes, and cardinality |
+| Chart | bars, lines, areas, scatter points, stacking, and a secondary value axis |
+| Chen entity-relationship (`@startchen`) | entities, relationships, attributes, cardinality, specialization, and unions |
 | EBNF | railroad diagrams for productions |
 | Regex | railroad diagrams; patterns are not executed |
 | Git | commits, refs, and merges from source text |
