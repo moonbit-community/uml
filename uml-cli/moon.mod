@@ -3,10 +3,10 @@ name = "moonbit-community/uml-cli"
 version = "0.1.1"
 
 import {
-  "moonbit-community/uml@0.4.4",
+  "moonbit-community/uml@0.4.5",
   "moonbit-community/graphviz@0.1.11",
   "moonbitlang/async@0.22.11",
-  "moonbitlang/x@0.5.9",
+  "moonbitlang/x@0.5.10",
 }
 
 readme = "README.md"

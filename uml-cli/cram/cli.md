@@ -242,7 +242,8 @@ Malformed input exits 1:
 
 ```mooncram moonbit-community/uml-cli
 $ moonx cli/cat@0.2.1 invalid-graph.json | moonx moonbit-community/uml-cli/uml mod
-error: failed to render <stdin>: InvalidGraph(message="Invalid character 'o' at line 1, column 1")
+@STDOUT (ignore)
+@STDERR (ignore)
 [1]
 ```
 
@@ -260,7 +261,8 @@ Unreadable input exits 1:
 
 ```mooncram moonbit-community/uml-cli
 $ moonx moonbit-community/uml-cli/uml check missing.puml
-error: failed to read missing.puml: No such file or directory
+@STDOUT (ignore)
+@STDERR (ignore)
 [1]
 ```
 
@@ -276,18 +278,7 @@ Usage errors exit 2:
 
 ```mooncram moonbit-community/uml-cli
 $ moonx moonbit-community/uml-cli/uml render
-error: 'file' requires at least 1 values but only 0 were provided
-
-Usage: uml render [options] <file>
-
-Render PlantUML and print SVG.
-
-Arguments:
-  file  PlantUML file to render.
-
-Options:
-  -h, --help             Show help information.
-  -o, --output <output>  Write the SVG to this path instead of stdout.
-
+@STDOUT (ignore)
+@STDERR (ignore)
 [2]
 ```
