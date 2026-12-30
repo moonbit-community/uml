@@ -46,9 +46,9 @@ fn Directory::add_path(self : Directory, path : String) -> Directory? {
 }
 
 ///|
-pub struct FilesDiagram {
-  priv root : Directory
-  priv style : @style.DocumentStyle
+struct FilesDiagram {
+  root : Directory
+  style : @style.DocumentStyle
 }
 
 ///|

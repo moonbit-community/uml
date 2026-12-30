@@ -48,17 +48,17 @@ priv struct ValueAxis {
 }
 
 ///|
-pub struct ChartDiagram {
-  priv mut title : String
-  priv mut category_title : String
-  priv mut categories : Array[String]
-  priv mut x_range : AxisRange?
-  priv mut category_grid : Bool
-  priv mut primary : ValueAxis
-  priv mut secondary : ValueAxis?
-  priv mut stacked : Bool
-  priv mut legend : Legend?
-  priv series : Array[Series]
+struct ChartDiagram {
+  mut title : String
+  mut category_title : String
+  mut categories : Array[String]
+  mut x_range : AxisRange?
+  mut category_grid : Bool
+  mut primary : ValueAxis
+  mut secondary : ValueAxis?
+  mut stacked : Bool
+  mut legend : Legend?
+  series : Array[Series]
 }
 
 ///|

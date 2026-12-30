@@ -57,8 +57,8 @@ pub extend TextMetrics with Debug::{to_repr}
 ///|
 /// An instance-owned measurement service. Neither the common package nor the
 /// renderer selects a platform backend or substitutes one after a failure.
-pub struct Measurer {
-  priv measure_text : (FontSpec, String) -> TextMetrics
+struct Measurer {
+  measure_text : (FontSpec, String) -> TextMetrics
 }
 
 ///|

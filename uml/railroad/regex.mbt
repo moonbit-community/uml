@@ -1,6 +1,6 @@
 ///|
-pub struct RegexDiagram {
-  priv rail : Rail
+struct RegexDiagram {
+  rail : Rail
 }
 
 ///|

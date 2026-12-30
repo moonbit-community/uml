@@ -45,10 +45,10 @@ priv struct Association {
 }
 
 ///|
-pub struct ChenDiagram {
-  priv items : Array[Item]
-  priv links : Array[Association]
-  priv left_to_right : Bool
+struct ChenDiagram {
+  items : Array[Item]
+  links : Array[Association]
+  left_to_right : Bool
 }
 
 ///|

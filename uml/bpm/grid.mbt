@@ -17,9 +17,9 @@ priv struct Cell {
 }
 
 ///|
-pub struct BpmDiagram {
-  priv rows : Array[Map[Int32, Cell]]
-  priv cols : Int32
+struct BpmDiagram {
+  rows : Array[Map[Int32, Cell]]
+  cols : Int32
 }
 
 ///|
