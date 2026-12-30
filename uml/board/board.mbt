@@ -5,8 +5,8 @@ priv struct Card {
 }
 
 ///|
-pub struct BoardDiagram {
-  priv cards : Array[Card]
+struct BoardDiagram {
+  cards : Array[Card]
 }
 
 ///|

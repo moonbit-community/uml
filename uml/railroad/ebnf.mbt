@@ -1,6 +1,6 @@
 ///|
-pub struct EbnfDiagram {
-  priv rules : Array[Production]
+struct EbnfDiagram {
+  rules : Array[Production]
 }
 
 ///|

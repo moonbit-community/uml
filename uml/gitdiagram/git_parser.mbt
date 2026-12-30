@@ -6,8 +6,8 @@ priv struct Commit {
 }
 
 ///|
-pub struct GitDiagram {
-  priv commits : Array[Commit]
+struct GitDiagram {
+  commits : Array[Commit]
 }
 
 ///|

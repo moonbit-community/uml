@@ -132,7 +132,7 @@ fn cli_scheme() -> @style.ColorScheme {
 }
 
 ///|
-async fn main {
+fn main {
   let code = run(@env.args()[1:])
   if code != 0 {
     @env.exit(code)

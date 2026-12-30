@@ -57,8 +57,8 @@ priv struct Grid {
 }
 
 ///|
-pub struct SaltDiagram {
-  priv root : Widget
+struct SaltDiagram {
+  root : Widget
 }
 
 ///|

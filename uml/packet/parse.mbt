@@ -37,9 +37,9 @@ fn Field::width(self : Field) -> Int32 {
 }
 
 ///|
-pub struct PacketDiagram {
-  priv fields : Array[Field]
-  priv options : Options
+struct PacketDiagram {
+  fields : Array[Field]
+  options : Options
 }
 
 ///|

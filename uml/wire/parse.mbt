@@ -50,10 +50,10 @@ priv struct Spot {
 }
 
 ///|
-pub struct WireDiagram {
-  priv components : Array[Component]
-  priv links : Array[Link]
-  priv spots : Array[Spot]
+struct WireDiagram {
+  components : Array[Component]
+  links : Array[Link]
+  spots : Array[Spot]
 }
 
 ///|

@@ -20,9 +20,9 @@ priv struct Host {
 }
 
 ///|
-pub struct NwdiagDiagram {
-  priv networks : Array[Network]
-  priv attachment_order : Array[Host]
+struct NwdiagDiagram {
+  networks : Array[Network]
+  attachment_order : Array[Host]
 }
 
 ///|

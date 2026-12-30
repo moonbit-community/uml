@@ -35,13 +35,13 @@ fn ScheduleTask::start(self : ScheduleTask) -> Int32 {
 }
 
 ///|
-pub struct GanttDiagram {
-  priv tasks : Array[ScheduleTask]
-  priv origin : Int32
-  priv end : Int32
-  priv dated : Bool
-  priv footbox : Bool
-  priv calendar : Calendar
+struct GanttDiagram {
+  tasks : Array[ScheduleTask]
+  origin : Int32
+  end : Int32
+  dated : Bool
+  footbox : Bool
+  calendar : Calendar
 }
 
 ///|

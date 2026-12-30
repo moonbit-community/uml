@@ -58,9 +58,9 @@ priv struct Link {
 }
 
 ///|
-pub struct FlowDiagram {
-  priv tiles : Array[Tile]
-  priv links : Array[Link]
+struct FlowDiagram {
+  tiles : Array[Tile]
+  links : Array[Link]
 }
 
 ///|
