@@ -6,8 +6,8 @@ import {
   "moonbit-community/uml/tokenizer",
   "moonbit-community/graphviz/layout/text" @graphviz_text,
   "moonbit-community/graphviz/text/heuristic" @graphviz_heuristic,
-  "moonbitlang/async/stdio",
   "moonbitlang/core/argparse",
+  "moonbitlang/core/async/stdio",
   "moonbitlang/core/env",
   "moonbitlang/x/fs",
 }

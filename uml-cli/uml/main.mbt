@@ -226,12 +226,13 @@ fn check_file(path : String, _matches : @argparse.Matches) -> Int32 {
 
 ///|
 async fn package_dep(matches : @argparse.Matches) -> Int32 {
-  let source = @stdio.stdin.read_all().text() catch {
-      err => {
-        println("error: failed to read stdin: \{err}")
-        return 1
-      }
+  let source = @stdio.stdin.text.read_all() catch {
+    err => {
+      let err : Error = err
+      println("error: failed to read stdin: \{err}")
+      return 1
     }
+  }
   if matches.flags.get("stats").unwrap_or(false) {
     let stats = @api.package_dep_stats(source) catch {
       err => {
